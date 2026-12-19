@@ -36,4 +36,4 @@ Detalhes do editor:
 Registros antigos (campos soltos como `showActivities`, `activities`…) são convertidos em blocos automaticamente ao abrir; os campos antigos continuam no registro. Publicar compara a versão carregada (`updated_at`) e avisa se a call foi alterada em outro lugar.
 
 ## Caderno de sonhos (bucket list do casal)
-Escolha “Caderno de sonhos” dentro de “Nós dois” (`/links?aba=lista`, só admin por enquanto). Ideias (riscadas como numa bucket list), sorteio, fotos e lembranças ficam na tabela `bucket_items` (uma linha por ideia). Os adesivos ficam na tabela `bucket_stickers`. Execute os trechos finais de `supabase-schema.sql` no Supabase antes de usar. As fotos vão para o bucket `call-media`.
+Escolha “Caderno de sonhos” dentro de “Nós dois” (`/links?aba=lista`, para todos os usuários autenticados). Ideias (riscadas como numa bucket list), sorteio, fotos e lembranças ficam na tabela `bucket_items` (uma linha por ideia). Os adesivos ficam na tabela `bucket_stickers`. Execute os trechos finais de `supabase-schema.sql` no Supabase antes de usar. As fotos vão para o bucket `call-media`.

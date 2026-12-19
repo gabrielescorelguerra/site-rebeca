@@ -44,7 +44,7 @@ O botão “Testar como usuário comum” no editor ativa uma simulação nesta 
 - O editor segue a paleta do site (rosa antigo e creme); o visual de cada call é livre e fica por conta do conteúdo.
 
 ## Caderno de sonhos
-Segunda escolha da página “Nós dois” (`/links?aba=lista`, só admin por enquanto; a escolha “Links | Caderno de sonhos” fica no cabeçalho), na identidade do site: creme, rosa antigo, Georgia nas ideias e sistema nos controles.
+Segunda escolha da página “Nós dois” (`/links?aba=lista`, para todos os usuários autenticados; a escolha “Links | Caderno de sonhos” fica no cabeçalho), na identidade do site: creme, rosa antigo, Georgia nas ideias e sistema nos controles.
 É uma bucket list num caderno de verdade, com altura fixa: quando não cabe mais nada, o conteúdo continua na próxima página (o caderno nunca cresce). No computador são duas páginas abertas; no celular, uma por vez.
 - Ordem das páginas: "Algum dia…" (ideias, mais novas primeiro; a 1ª página tem o título, o filtro "Tudo ▾" e o "Eu quero…") e depois um ano por vez, do mais recente ao mais antigo (a 1ª página do ano tem o número grande e a régua dos meses). Continuações dizem "continuação". Se sobrar uma página ímpar, ela fica em branco ("continua…").
 - Virar: puxe a página com o dedo/mouse (o ponto que você segurou fica sob o dedo; vira se passar da metade ou num peteleco, senão volta). Também: tocar no canto dobrado, setas do teclado ou as abas de divisória (Algum dia, 2026, 2025…) na lateral (no celular, em cima). A folha é de papel (components/PaperLeaf.jsx): 12 faixas encadeadas que curvam no meio da virada, com luz e sombra contínuas; clique, abas e dedo usam o mesmo motor. As páginas de baixo não são remontadas, então nada "recarrega" no fim da virada.
