@@ -1,22 +1,28 @@
 import { supabase } from '../lib/supabase'
+import { SKIES } from '../utils/pampaSky'
+import { cleanInitials } from '../utils/starLetters'
 
 // Surpresa de Natal: a configuração (visível ou não, a cartinha) fica no registro "natal" de planning_config;
 // os vales também ficam em planning_config, um registro por vale (cada um só pode ser baixado uma vez).
 const ROW_ID = 'natal'
 export const TONES = [
-  { key: 'vinho', label: 'Vinho', box: '#9b2c3a', ribbon: '#e9c46a' },
-  { key: 'pinho', label: 'Pinho', box: '#2f5d4e', ribbon: '#f1d6a0' },
-  { key: 'ouro', label: 'Dourado', box: '#c99a45', ribbon: '#8e2a37' },
-  { key: 'rosa', label: 'Rosa', box: '#d48a9d', ribbon: '#fff4ea' },
-  { key: 'neve', label: 'Neve', box: '#f4efe8', ribbon: '#a83246' },
+  { key: 'vinho', label: 'Vinho', box: '#a8566b', ribbon: '#f6dcc0' },
+  { key: 'pinho', label: 'Pinho', box: '#6f9480', ribbon: '#fbeedb' },
+  { key: 'ouro', label: 'Dourado', box: '#dcb56d', ribbon: '#a8566b' },
+  { key: 'rosa', label: 'Rosa', box: '#e0a0b1', ribbon: '#fffaf4' },
+  { key: 'neve', label: 'Neve', box: '#fbf3ea', ribbon: '#bd7184' },
 ]
 export const toneOf = key => TONES.find(tone => tone.key === key) || TONES[0]
-export const DEFAULT_CONFIG = { enabled: false, letter: { title: 'Para você', body: '', signature: 'Com amor' } }
+export const STYLES = [{ key: 'pampas', label: 'Pampas' }, { key: 'viagem', label: 'Viagem da cartinha' }]
+export const DEFAULT_CONFIG = { enabled: false, style: 'pampas', sky: 'anoitecer', initials: 'GR', letter: { title: 'Para você', body: '', signature: 'Com amor' } }
 
 const client = () => { if (!supabase) throw new Error('Supabase não configurado.'); return supabase }
 const text = (value, max) => String(value ?? '').slice(0, max)
 export const cleanConfig = config => ({
   enabled: Boolean(config?.enabled),
+  style: STYLES.some(item => item.key === config?.style) ? config.style : DEFAULT_CONFIG.style,
+  sky: SKIES.some(item => item.key === config?.sky) ? config.sky : DEFAULT_CONFIG.sky,
+  initials: cleanInitials(config?.initials ?? DEFAULT_CONFIG.initials),
   letter: { title: text(config?.letter?.title ?? DEFAULT_CONFIG.letter.title, 120), body: text(config?.letter?.body, 6000), signature: text(config?.letter?.signature ?? DEFAULT_CONFIG.letter.signature, 120) },
 })
 

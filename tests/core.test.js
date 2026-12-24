@@ -270,3 +270,24 @@ test('páginas dos adesivos seguem o formato do banco', () => {
   assert.match(pageKey(2025, 12), /^(algum-dia|ano-[0-9]{4})(-[0-9]{1,3})?$/)
   assert.match(pageKey(2025), /^(algum-dia|ano-[0-9]{4})$/)
 })
+
+import { hourFor, skyAt } from '../src/utils/pampaSky.js'
+import { cleanInitials, constellation } from '../src/utils/starLetters.js'
+import { BARS } from '../src/utils/milonga.js'
+
+test('céu dos pampas: dia sem estrelas, noite com estrelas, qualquer hora válida', () => {
+  assert.equal(skyAt(12).stars, 0)
+  assert.equal(skyAt(23).stars, 1)
+  for (let h = 0; h <= 24; h += 0.25) assert.match(skyAt(h).top, /^#[0-9a-f]{6}$/)
+  assert.ok(hourFor('anoitecer', 0) < 20 && hourFor('anoitecer', 500) > 21.3)
+})
+
+test('iniciais viram constelação', () => {
+  assert.equal(cleanInitials('gé 1r!x'), 'GER')
+  assert.equal(constellation('').lines.length, 0)
+  for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') assert.ok(constellation(letter).stars.length >= 2)
+})
+
+test('milonga: nenhuma nota passa do compasso de 8 partes', () => {
+  for (const { bar: [, ...notes] } of BARS) for (const [step, , length] of notes) assert.ok(step + length <= 8)
+})

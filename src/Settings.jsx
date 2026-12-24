@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, Heart, Plus, Trash2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useAccess } from './lib/access'
-import { TONES, addVale, ensureVales, listVales, loadNatalConfig, removeVale, saveNatalConfig, updateVale } from './data/natal'
+import { STYLES, TONES, addVale, ensureVales, listVales, loadNatalConfig, removeVale, saveNatalConfig, updateVale } from './data/natal'
+import { SKIES } from './utils/pampaSky'
+import { cleanInitials } from './utils/starLetters'
 import './styles/settings.css'
 
 const dayLabel = value => new Date(value).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
@@ -49,6 +51,7 @@ export default function Settings() {
   const letterDirty = config && letter && JSON.stringify(letter) !== JSON.stringify(config.letter)
   // O interruptor grava só a visibilidade; a cartinha em edição continua sendo rascunho até "Salvar cartinha".
   const toggle = () => { const next = { ...config, enabled: !config.enabled }; run(async () => { await saveNatalConfig(next); setConfig(next) }, next.enabled ? 'Pronto: ela já vê a página de Natal.' : 'Página de Natal escondida.', 'Não foi possível mudar a visibilidade.') }
+  const pick = patch => { const next = { ...config, ...patch }; run(async () => { await saveNatalConfig(next); setConfig(next) }, 'Salvo.', 'Não foi possível salvar.') }
   const saveLetter = event => { event.preventDefault(); const next = { ...config, letter }; run(async () => { await saveNatalConfig(next); setConfig(next) }, 'Cartinha salva.', 'Não foi possível salvar a cartinha.') }
   const replace = next => setVales(list => list.map(item => (item.id === next.id ? next : item)))
   const saveVale = (vale, draft) => run(async () => replace(await updateVale(vale.id, draft)), 'Vale salvo.', 'Não foi possível salvar o vale.')
@@ -72,6 +75,14 @@ export default function Settings() {
         <div><h2 id="st-natal">Página de Natal</h2><p className="st-muted">{config.enabled ? 'Visível: aparece um botão na página inicial dela.' : 'Escondida: só você vê.'}</p></div>
         <button type="button" role="switch" aria-checked={config.enabled} aria-label="Mostrar a página de Natal para ela" className="st-switch" disabled={busy} onClick={toggle}><span /></button>
       </div>
+      <div className="st-options">
+        <label>Versão<select value={config.style} disabled={busy} onChange={event => pick({ style: event.target.value })}>{STYLES.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</select></label>
+        {config.style === 'pampas' && <>
+          <label>Céu<select value={config.sky} disabled={busy} onChange={event => pick({ sky: event.target.value })}>{SKIES.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</select></label>
+          <label>Iniciais nas estrelas<input key={config.initials} defaultValue={config.initials} maxLength={3} autoCapitalize="characters" onBlur={event => { const initials = cleanInitials(event.target.value); if (initials !== config.initials) pick({ initials }) }} /></label>
+          <p className="st-muted">{SKIES.find(item => item.key === config.sky)?.hint} As iniciais se desenham quando ela toca no céu.</p>
+        </>}
+      </div>
       <button type="button" className="st-link" onClick={() => { if (!letterDirty || window.confirm('A cartinha tem alterações não salvas. Sair mesmo assim?')) navigate('/natal', { viewTransition: true }) }}>Ver a página como prévia ↗</button>
     </section>}
 
@@ -87,7 +98,7 @@ export default function Settings() {
 
     {config && <section className="st-section" aria-labelledby="st-vales">
       <h2 id="st-vales">Vales</h2>
-      <p className="st-muted">Cada um é um presente embaixo da árvore. Ela abre quando quiser e baixa uma única vez.</p>
+      <p className="st-muted">Cada um é um presente na cena. Ela abre quando quiser e baixa uma única vez.</p>
       <ul className="st-vales">{vales.map(vale => <ValeRow key={vale.id} vale={vale} onSave={saveVale} onReset={resetVale} onRemove={dropVale} />)}</ul>
       <button type="button" className="st-link" disabled={busy} onClick={newVale}><Plus size={16} />Adicionar vale</button>
     </section>}

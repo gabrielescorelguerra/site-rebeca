@@ -123,7 +123,7 @@ function PresenceLive({ role }) {
 
   const others = Object.values(peers).filter(peer => isFresh(peer, now))
   const visible = others.filter(peer => isCursorVisible(peer, now, path))
-  const showChip = !['/admin', '/autenticacao'].includes(location.pathname)
+  const showChip = !['/admin', '/autenticacao', '/natal'].includes(location.pathname)
   return <>
     <div className="presence-layer" aria-hidden="true">{visible.map(peer => <Cursor key={peer.id} peer={peer} viewport={viewport} now={now} />)}</div>
     {showChip && <Chip profile={profile} onChange={update} others={others} />}
