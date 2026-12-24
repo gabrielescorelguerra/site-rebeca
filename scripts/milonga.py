@@ -37,7 +37,7 @@ def second(n, chord):
     tones = {x % 12 for x in CH[chord]} - ({CH[chord][1] % 12} - {x % 12 for x in CH[chord][3:]})
     return next((x for x in range(n - 3, n - 10, -1) if x % 12 in tones), None)
 
-tracks = {k: [] for k in 'violao solo gaita cello baixo cordas sinos bombo guizo'.split()}
+tracks = {k: [] for k in 'violao solo canto cello baixo cordas sinos bombo guizo'.split()}
 curves = {k: [] for k in tracks}
 def note(track, t, n, d, v, spread=0.007):
     tracks[track].append((max(0, t + random.gauss(0, spread)), n, max(0.06, d), int(min(120, max(8, v + random.gauss(0, 3))))))
@@ -73,7 +73,7 @@ for i, (ch, mel) in enumerate(SONG):
         note('cello', t, n, bar * 1.94, 70, 0); swell('cello', t, bar * 2, 38, 86)
     if i in (3, 7, 11, 15): note('sinos', t + 4 * STEP, 86, 1.5, 44); note('sinos', t + 6 * STEP, 83, 1.5, 38)
     t += bar
-# --- ponte: a gaita chega
+# --- ponte: conversa entre violão e violoncelo
 bridge = [[(0, 71, 3), (3, 76, 3), (6, 75, 2)], [(0, 78, 3), (3, 75, 3), (6, 71, 2)], [(0, 76, 3), (3, 74, 1), (4, 71, 4)], [(0, 72, 3), (3, 71, 1), (4, 69, 4)]]
 def drum(t, soft=0):
     for k, v in ((0, 78), (3, 56), (6, 64)): note('bombo', t + k * STEP, 41, 0.8, v - soft, 0.004)
@@ -81,10 +81,10 @@ def drum(t, soft=0):
 for i, ch in enumerate(INTRO):
     guitar(t, ch, STEP, 64); drum(t, 14 - i * 3)
     note('baixo', t, CH[ch][0] - (12 if CH[ch][0] > 45 else 0), 5.4 * STEP, 70); note('baixo', t + 6 * STEP, CH[ch][2] - (12 if CH[ch][2] > 45 else 0), 1.8 * STEP, 58)
-    for k, n, d in bridge[i]: note('gaita', t + k * STEP, n, d * STEP * 0.97, 84, 0.004); note('gaita', t + k * STEP, second(n, ch) or n - 12, d * STEP * 0.95, 60, 0.004)
-    swell('gaita', t, bar, 70, 98, 76)
+    for k, n, d in bridge[i]: note('solo', t + k * STEP, n, d * STEP * 1.25, 80); note('solo', t + k * STEP + 0.016, second(n, ch) or n - 12, d * STEP * 1.2, 56)
+    note('canto', t, (55, 54, 55, 57)[i], bar * 0.99, 72, 0); swell('canto', t, bar, 48, 84, 58)
     t += bar
-# --- segunda volta: gaita na melodia, todo mundo junto
+# --- segunda volta: o violoncelo canta a melodia e o violão dobra em cima
 counter = [59, 62, 64, 62, 60, 57, 59, 62, 64, 60, 59, 64, 64, 64, 62, 64, 66, 69, 67, 67, 62, 60, 59, 59]
 for i, (ch0, mel) in enumerate(SONG):
     ch = REHARM.get(i, ch0); peak = 16 <= i < 20
@@ -92,15 +92,15 @@ for i, (ch0, mel) in enumerate(SONG):
     note('baixo', t, CH[ch][0] - (12 if CH[ch][0] > 45 else 0), 5.4 * STEP, 74 + 6 * peak); note('baixo', t + 3 * STEP, CH[ch][0] - (12 if CH[ch][0] > 45 else 0) + 12, 0.8 * STEP, 40); note('baixo', t + 6 * STEP, CH[ch][2] - (12 if CH[ch][2] > 45 else 0), 1.8 * STEP, 60)
     for k, n, d in mel:
         hi = n + 12
-        if k == 0 and i in (4, 8, 12, 16, 19): note('gaita', t - 0.07, hi - (2 if hi - 2 in [s + 12 for s in SCALE] + SCALE else 1), 0.075, 62, 0)
-        note('gaita', t + k * STEP, hi, d * STEP * 0.98, 92 if k == 0 else 84, 0.004)
+        note('canto', t + k * STEP, n, d * STEP * 1.03, 90 if k == 0 else 82, 0.003)
+        note('solo', t + k * STEP + 0.01, hi, d * STEP * 1.25, 78 if k == 0 else 70)
         low = second(hi, ch)
-        if low: note('gaita', t + k * STEP, low, d * STEP * 0.96, 62, 0.004)
+        if low and d >= 2: note('solo', t + k * STEP + 0.03, low, d * STEP * 1.2, 52)
         if i % 4 in (0, 1) or peak: note('sinos', t + k * STEP, n + 24, 1.4, 46 + 8 * peak)
-    if mel: swell('gaita', t, bar, 76 + 8 * peak, 106 + 14 * peak, 78)
-    c = counter[i] - (12 if counter[i] > 64 else 0)
+    if mel: swell('canto', t, bar, 78 + 8 * peak, 106 + 14 * peak, 80)
+    c = counter[i] - 12
     note('cello', t, c, bar * 0.99, 74, 0); swell('cello', t, bar, 60, 88 + 12 * peak, 62)
-    if i >= 8:
+    if i >= 4:
         for n in CH[ch][3:]: note('cordas', t, n + (12 if n < 60 else 0), bar * 1.02, 48 + 12 * peak, 0)
         swell('cordas', t, bar, 52, 66 + 22 * peak, 56)
     t += bar
@@ -119,9 +119,9 @@ for i, ch in enumerate(['C', 'Gm6', 'D7', 'G']):
     t += 8 * s
 TOTAL = t + 3.2
 
-PROGRAM = dict(violao=24, solo=24, gaita=21, cello=42, baixo=32, cordas=48, sinos=9, bombo=116, guizo=0)
+PROGRAM = dict(violao=24, solo=24, canto=42, cello=42, baixo=32, cordas=48, sinos=9, bombo=116, guizo=0)
 #            nível (dB), panorama, sala, corte de graves (Hz)
-MIX = dict(violao=(-24.5, -0.28, .20, 70), solo=(-19.5, 0.12, .26, 110), gaita=(-20.5, 0.10, .24, 160), cello=(-26, -0.38, .34, 90),
+MIX = dict(violao=(-24.5, -0.28, .20, 70), solo=(-20, 0.16, .26, 110), canto=(-20.5, -0.06, .32, 75), cello=(-28, -0.38, .34, 90),
            baixo=(-25, 0.0, .08, 32), cordas=(-30, 0.30, .45, 180), sinos=(-31, 0.42, .5, 500), bombo=(-26, -0.06, .22, 35), guizo=(-38, 0.5, .3, 1500))
 def loud(x):  # nível de quando o instrumento está tocando de verdade
     block = SR // 5; frames = x[:len(x) // block * block].reshape(-1, block, 2)
@@ -156,7 +156,7 @@ for name, stem in stems.items():
     stem = stem * [np.cos((pan + 1) * np.pi / 4) * 1.414, np.sin((pan + 1) * np.pi / 4) * 1.414]
     S = np.fft.rfft(stem, size + n, axis=0) * (freqs ** 2 / (freqs ** 2 + cut ** 2))[:, None]
     if name in ('solo', 'violao'): S *= (1 + 0.35 * np.exp(-((np.log2(np.maximum(freqs, 1) / 2600)) ** 2)))[:, None]
-    if name == 'gaita': S *= (1 - 0.35 * np.exp(-((np.log2(np.maximum(freqs, 1) / 3200)) ** 2)))[:, None]
+    if name == 'canto': S *= (1 - 0.3 * np.exp(-((np.log2(np.maximum(freqs, 1) / 2900)) ** 2)))[:, None]
     dry = np.fft.irfft(S, size + n, axis=0); gain = 10 ** (target / 20) / loud(dry)
     mixed += np.fft.irfft(S * gain * (1 + 0.55 * wet * IR), size + n, axis=0); levels[name] = 20 * np.log10(gain)
 mixed = mixed[:size]; mixed = np.tanh(mixed / np.percentile(np.abs(mixed), 99.95) * 0.75)

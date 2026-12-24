@@ -1,70 +1,70 @@
 import { mix } from '../../utils/pampaSky'
 
-// Bichos do pampa no mesmo traço da tulipa da página inicial: linha fina e cor suave.
-// Origem (0,0) no chão. "cloth" é a cor do presente que cada um traz.
-const line = ink => ({ stroke: ink, strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' })
+// Bichos no traço da página inicial. Origem (0,0) no chão, virados para a direita.
+// As pernas são articuladas (quadril e joelho) para eles chegarem andando.
+const COATS = {
+  baio: { coat: '#c08a6c', dark: '#a06f58', mane: '#553a3b', light: '#dcae90', hoof: '#4c3538' }, tordilho: { coat: '#e7ddd8', dark: '#c6b7b6', mane: '#a08f97', light: '#faf4ef', hoof: '#6d5a60' },
+  branca: { coat: '#fdf6ec', dark: '#e6d6c9', face: '#6d5358', leg: '#5c464b' }, preta: { coat: '#8b7479', dark: '#715b61', face: '#f4e6da', leg: '#e7d5c9' },
+  laranja: { coat: '#eab07c', dark: '#cd885a', light: '#fff3e4' }, cinza: { coat: '#a9a2ae', dark: '#857d8c', light: '#f6f1f0' },
+}
+const Limb = ({ upper, lower, w1, w2, color, foot, phase, rest = [0, 0] }) => <g className="np-hip" style={{ '--p': phase, '--rest': `${rest[0]}deg` }}>
+  <path d={`M0 0V${upper}`} stroke={color} strokeWidth={w1} strokeLinecap="round" /><g transform={`translate(0 ${upper})`}><g className="np-knee" style={{ '--p': phase, '--rest': `${rest[1]}deg` }}><path d={`M0 0V${lower}`} stroke={color} strokeWidth={w2} strokeLinecap="round" />{foot && <path d={`M-1 ${lower}H${w2 * 0.28}`} stroke={foot} strokeWidth={w2 + 1.5} strokeLinecap="round" />}</g></g>
+</g>
+const Leg = ({ x, y, ink, color, foot, ...limb }) => <g transform={`translate(${x} ${y})`}><Limb {...limb} w1={limb.w1 + 3.4} w2={limb.w2 + 3.4} color={ink} foot={ink} /><Limb {...limb} color={color} foot={foot} /></g>
 
-function Parcel({ x, y, s = 1, cloth, ribbon, ink, gone }) {
-  return <g className={`np-parcel ${gone ? 'is-gone' : ''}`} style={{ transformOrigin: `${x}px ${y}px` }}><g transform={`translate(${x} ${y}) scale(${s})`} {...line(ink)}>
-    <path d="M-15 0V-22H15V0Z" fill={cloth} /><path d="M-3.5 0V-22H3.5V0ZM-15-13H15V-9H-15Z" fill={ribbon} stroke="none" />
-    <path d="M0-22C-5-34-16-32-12-25C-10-22-4-22 0-22C4-22 10-22 12-25C16-32 5-34 0-22Z" fill={ribbon} />
+function Parcel({ x, y, s, cloth, ribbon, line, gone }) {
+  return <g className={`np-parcel ${gone ? 'is-gone' : ''}`} style={{ transformOrigin: `${x}px ${y}px` }}><g transform={`translate(${x} ${y}) scale(${s})`} {...line}>
+    <path d="M-16 0V-20Q-16-23-13-23H13Q16-23 16-20V0Z" fill={cloth} /><path d="M8 0V-23H13Q16-23 16-20V0Z" fill="#2b2040" opacity=".13" stroke="none" /><path d="M-3.5 0V-23H3.5V0ZM-16-14H16V-10H-16Z" fill={ribbon} stroke="none" />
+    <path d="M0-23C-4-35-17-34-14-26C-12-21-5-22 0-23C5-22 12-21 14-26C17-34 4-35 0-23Z" fill={ribbon} /><path d="M0-23L-7-15M0-23L6-14" fill="none" />
   </g></g>
 }
 
 const ART = {
-  cavalo: { w: 180, h: 178, parcel: [-12, -106, 1.05], draw: (c, l) => <>
-    <path d="M12-60L15-34 9-5 13 0H0L3-34-3-58ZM-34-60L-29-36-34-5-30 0H-43L-41-36-50-60Z" fill={c('#8f5f50')} {...l} />
-    <path className="np-tail" d="M-64-98C-82-94-86-62-78-32C-71-46-64-64-64-84Z" fill={c('#5c3b38')} {...l} />
-    <path d="M-62-99C-50-112-20-105 0-105C14-105 22-109 28-119C35-137 44-150 55-158L57-171 65-160C77-152 85-141 92-130C96-122 90-115 82-117C74-119 68-124 62-126C59-112 53-98 45-86C43-76 39-70 35-65L36-36 32-5 37 0H23L25-36 18-61C0-54-22-54-36-62C-40-54-46-46-48-38L-45-5-40 0H-54L-58-38C-60-50-66-62-68-77C-69-87-68-93-62-99Z" fill={c('#b9806a')} {...l} />
-    <path d="M58-160C43-153 33-138 27-116C15-120 26-146 50-161ZM58-160C66-158 68-150 69-143C63-146 59-152 58-160Z" fill={c('#5c3b38')} {...l} />
-    <circle cx="72" cy="-141" r="1.9" fill={c('#3b2a30')} stroke="none" /><path d="M86-123L88-122M34-66C28-68 24-66 20-61" fill="none" {...l} />
-  </>, cloth: 'M-34-107C-18-108 0-107 10-106L12-80C-2-75-22-75-36-80Z' },
-  ovelha: { w: 130, h: 100, parcel: [10, -76, 0.95], draw: (c, l) => <>
-    <path d="M-20-22V0H-12V-22ZM-4-22V0H4V-22ZM18-22V0H26V-22ZM32-22V0H40V-22Z" fill={c('#6a5054')} {...l} />
-    <path d="M-34-30C-46-34-44-50-34-54C-36-68-20-76-10-70C-4-82 14-82 20-72C32-80 46-70 44-58C56-54 56-38 46-34C46-22 32-16 24-22C16-14 2-14-4-21C-14-14-30-18-34-30Z" fill={c('#fdf5ea')} {...l} />
-    <path d="M-12-50C-8-56 0-54 0-48M14-58C20-62 26-58 25-52M10-34C16-38 23-35 22-29M-18-34C-14-38-8-36-8-31" fill="none" {...l} opacity=".5" />
-    <path d="M-34-62C-46-64-60-56-62-44C-63-36-54-32-47-36C-38-41-30-50-34-62Z" fill={c('#6a5054')} {...l} />
-    <path d="M-35-62C-26-68-20-62-22-56C-26-54-32-56-35-62Z" fill={c('#6a5054')} {...l} /><circle cx="-48" cy="-51" r="1.8" fill={c('#fdf5ea')} stroke="none" />
-    <path d="M-44-65C-42-74-30-74-28-65C-32-60-40-60-44-65Z" fill={c('#fdf5ea')} {...l} />
-  </>, cloth: null },
-  queroquero: { w: 110, h: 104, parcel: [-14, -58, 0.7], draw: (c, l) => <>
-    <path d="M-2-40L2-20-2 0M10-40L15-20 11 0M-9 0H6M4 0H20" fill="none" {...l} stroke={c('#c4697d')} strokeWidth="2.4" />
-    <path d="M-54-47C-38-56-24-66-4-70C8-73 14-78 17-86C20-98 34-102 42-95C48-90 48-83 46-78C42-60 30-42 10-38C-8-35-32-42-54-47Z" fill={c('#a99ba2')} {...l} />
-    <path d="M17-84C15-72 20-60 30-55C40-63 46-74 46-80C36-74 26-76 17-84Z" fill={c('#3d3239')} {...l} />
-    <path d="M30-55C22-60 14-58 2-46C-4-42-10-40-16-41C0-34 20-36 30-55Z" fill={c('#fdf5ea')} {...l} />
-    <path d="M-54-47C-38-54-24-62-8-60C-16-50-32-46-54-47Z" fill={c('#7f6a75')} {...l} />
-    <path d="M22-97C14-104 6-107-4-108C4-102 12-96 19-91" fill={c('#3d3239')} {...l} /><path d="M46-88L62-84 47-81Z" fill={c('#d9828f')} {...l} />
-    <circle cx="37" cy="-89" r="3.2" fill={c('#d9828f')} stroke="none" /><circle cx="37" cy="-89" r="1.6" fill="#2b2027" stroke="none" />
-  </>, cloth: null },
-  ovelheiro: { w: 100, h: 116, parcel: [34, 0, 0.85], draw: (c, l) => <>
-    <path className="np-tail" d="M-22-8C-40-4-54-14-56-26C-46-22-34-24-24-22Z" fill={c('#4a3a42')} {...l} />
-    <path d="M-20 0C-36-8-34-40-18-58C-11-66-8-72-7-79C-9-94 2-106 17-104C26-103 30-97 32-92C40-90 45-87 44-82C42-76 32-75 24-76C23-66 24-58 23-48L25-5 31 0H13L12-26C8-16 5-8 8 0Z" fill={c('#4a3a42')} {...l} />
-    <path d="M24-76C16-74 8-70 5-62C6-48 10-36 13-24L13 0H31L25-5 23-48C24-58 23-66 24-76ZM20-101C24-94 25-86 24-76C32-75 42-76 44-82C45-87 40-90 32-92C30-97 26-101 20-101Z" fill={c('#fdf5ea')} {...l} />
-    <path d="M4-102C-8-108-14-98-12-84C-4-84 3-90 6-98Z" fill={c('#33282e')} {...l} /><circle cx="24" cy="-92" r="1.9" fill="#2b2027" stroke="none" /><path d="M41-88C45-89 46-84 43-83Z" fill="#2b2027" stroke="none" />
-  </>, cloth: 'M-7-79C4-70 16-70 25-75L24-66C18-58 10-56 4-52C-2-60-8-66-11-68Z' },
-  ema: { w: 130, h: 176, parcel: [-14, -108, 0.95], draw: (c, l) => <>
-    <path d="M-12-72L-4-38-10 0M8-72L14-38 9 0M-18 0H0M2 0H19" fill="none" {...l} stroke={c('#9c7a70')} strokeWidth="3" />
-    <path d="M26-96C34-106 32-130 34-150C35-165 48-168 53-159L67-154 53-151C46-147 47-120 41-95C35-78 8-64-14-68C-34-66-56-66-64-58C-60-78-46-108-14-110C4-112 18-108 26-96Z" fill={c('#b7a49f')} {...l} />
-    <path d="M-60-62C-46-72-36-74-26-72M-54-76C-40-84-28-84-16-80M-42-92C-28-98-14-96-2-88M4-76C14-78 24-84 30-92" fill="none" {...l} opacity=".6" />
-    <circle cx="45" cy="-157" r="1.8" fill="#2b2027" stroke="none" />
-  </>, cloth: 'M28-104C33-101 39-101 43-103L40-90C35-88 29-90 25-94Z' },
-  capivara: { w: 140, h: 82, parcel: [-14, -64, 0.95], draw: (c, l) => <>
-    <path d="M-26-14L-22 0H-34L-38-14ZM20-14L16 0H6L8-14Z" fill={c('#80594c')} {...l} />
-    <path d="M-58-16C-66-42-50-63-20-65C6-66 20-62 31-66C34-75 43-73 43-66C60-64 71-56 71-45C71-36 63-31 51-32C45-26 41-20 39-12L42 0H27L25-12C2-8-20-8-34-12L-37 0H-52C-52-6-55-10-58-16Z" fill={c('#a97c64')} {...l} />
-    <path d="M70-47L64-46M63-36C58-34 54-35 51-36M-40-46L-34-48M-44-34L-37-35M-22-30L-15-31" fill="none" {...l} opacity=".7" /><circle cx="51" cy="-55" r="2" fill="#2b2027" stroke="none" />
-  </>, cloth: null },
+  cavalo: { w: 180, h: 178, parcel: [-14, -106, 1.05], draw: (c, l, k, tone, ink) => <>
+    <Leg x={17} y={-66} upper={31} lower={31} w1={12} w2={8.5} color={c(k.dark)} foot={c(k.hoof)} ink={ink} phase={0.75} /><Leg x={-40} y={-68} upper={32} lower={32} w1={13} w2={8.5} color={c(k.dark)} foot={c(k.hoof)} ink={ink} phase={0.5} rest={[8, -12]} />
+    <path className="np-tail" d="M-63-97C-84-96-90-64-80-28C-76-40-70-46-68-58C-62-68-62-82-61-88Z" fill={c(k.mane)} {...l} />
+    <Leg x={29} y={-68} upper={33} lower={32} w1={13.5} w2={9} color={c(k.coat)} foot={c(k.hoof)} ink={ink} phase={0.25} /><Leg x={-52} y={-72} upper={35} lower={33} w1={16} w2={9} color={c(k.coat)} foot={c(k.hoof)} ink={ink} phase={0} rest={[8, -12]} />
+    <path d="M-62-99C-50-112-20-105 0-105C14-105 22-109 28-119C35-137 44-150 55-158L57-171 65-160C77-152 85-141 92-130C96-122 90-115 82-117C74-119 68-124 62-126C59-112 53-98 45-86C44-72 40-60 31-55C14-48-8-47-26-51C-40-50-55-53-63-64C-70-74-70-90-62-99Z" fill={c(k.coat)} {...l} />
+    <path d="M44-84C43-72 39-61 31-56C14-49-8-48-26-52C-38-51-52-53-61-63C-40-58-10-54 8-60C26-64 38-72 44-84Z" fill={c(k.dark)} opacity=".55" /><path d="M20-68C22-60 25-56 30-55M-62-66C-56-58-48-54-38-52M-34-56C-32-66-36-76-42-82" fill="none" {...l} opacity=".4" />
+    <path d="M92-130C96-122 90-115 82-117C78-118 75-120 73-121C78-122 82-128 84-135Z" fill={c(k.light)} /><path d="M92-130C96-122 90-115 82-117C74-119 68-124 62-126" fill="none" {...l} />
+    <path d="M59-160C42-155 30-138 24-108C28-104 33-106 36-110C36-120 41-127 46-131C46-138 51-144 57-147ZM58-161C67-158 70-149 71-141C64-144 59-151 58-161Z" fill={c(k.mane)} {...l} />
+    <ellipse cx="72" cy="-141" rx="2" ry="2.6" fill={c('#33242b')} /><circle cx="72.8" cy="-142" r=".7" fill="#fff" /><path d="M88-125L89.5-124M80-120C82-120 84-121 85-122" fill="none" {...l} /><ellipse cx="73" cy="-130" rx="5" ry="3" fill={c('#d98a86')} opacity=".35" />
+    <path d="M-36-107C-20-108 0-107 11-106L14-78C-2-73-24-73-39-78Z" fill={tone} {...l} /><path d="M-38-84C-22-79-2-79 13-84" fill="none" stroke="#fff6ea" strokeWidth="2.4" opacity=".75" /><path d="M-38-78l-1 6M-30-76l-1 6M-20-75v6M-10-74v6M0-75l1 6M9-77l1 6" fill="none" {...l} />
+  </> },
+  ovelha: { w: 126, h: 100, parcel: [-8, -76, 0.92], draw: (c, l, k, tone, ink) => <>
+    <Leg x={12} y={-26} upper={11} lower={12} w1={7} w2={6} color={c(k.leg)} ink={ink} phase={0.75} /><Leg x={-20} y={-26} upper={11} lower={12} w1={7} w2={6} color={c(k.leg)} ink={ink} phase={0.5} />
+    <circle className="np-tail" cx="-45" cy="-50" r="8" fill={c(k.coat)} {...l} />
+    <Leg x={26} y={-26} upper={12} lower={12} w1={7.5} w2={6.5} color={c(k.leg)} ink={ink} phase={0.25} /><Leg x={-34} y={-26} upper={12} lower={12} w1={7.5} w2={6.5} color={c(k.leg)} ink={ink} phase={0} />
+    <path d="M34-30C46-34 44-50 34-54C36-68 20-76 10-70C4-82-14-82-20-72C-32-80-46-70-44-58C-56-54-56-38-46-34C-46-22-32-16-24-22C-16-14-2-14 4-21C14-14 30-18 34-30Z" fill={c(k.coat)} {...l} />
+    <path d="M34-30C30-18 14-14 4-21C-2-14-16-14-24-22C-32-16-46-22-46-34C-50-36-52-40-52-44C-40-32-22-28-6-32C10-28 26-32 38-44C39-38 38-32 34-30Z" fill={c(k.dark)} opacity=".6" />
+    <path d="M12-52C8-58 0-56 0-50M-14-60C-20-64-26-60-25-54M-12-38C-18-42-25-39-24-33M20-38C16-42 10-40 10-35M-32-50C-37-52-41-48-40-44" fill="none" {...l} opacity=".38" />
+    <path d="M34-63C46-66 60-58 63-45C64-36 55-31 48-34C38-38 29-49 34-63Z" fill={c(k.face)} {...l} /><path d="M36-62C27-70 18-65 20-57C25-53 33-56 36-62Z" fill={c(k.face)} {...l} />
+    <circle cx="49" cy="-52" r="2.5" fill={k.face === '#f4e6da' ? '#33242b' : '#fff6ec'} /><circle cx="49.6" cy="-52.3" r="1.2" fill={k.face === '#f4e6da' ? '#fff' : '#33242b'} /><path d="M60-41L57-39.5M57-39.5C56-37 53-37 52-38" fill="none" stroke={k.face === '#f4e6da' ? ink : c('#e9cfc6')} strokeWidth="1.4" strokeLinecap="round" /><ellipse cx="46" cy="-44" rx="4" ry="2.4" fill={c('#e79a98')} opacity=".6" />
+    <path d="M46-66C44-77 30-78 27-68C31-61 41-60 46-66Z" fill={c(k.coat)} {...l} /><path d="M27-42C31-37 37-34 42-34" fill="none" stroke={tone} strokeWidth="5" strokeLinecap="round" /><circle cx="37" cy="-31" r="4" fill={c('#e9bd68')} {...l} />
+  </> },
+  gato: { w: 118, h: 92, parcel: [-10, -47, 0.62], draw: (c, l, k, tone, ink) => <>
+    <path className="np-cat-tail" d="M-30-36C-50-38-58-54-52-72C-49-82-40-82-41-75C-46-63-42-50-26-46Z" fill={c(k.coat)} {...l} />
+    <Leg x={14} y={-22} upper={10} lower={9} w1={7.5} w2={6.5} color={c(k.dark)} ink={ink} phase={0.75} /><Leg x={-19} y={-22} upper={10} lower={9} w1={8} w2={6.5} color={c(k.dark)} ink={ink} phase={0.5} />
+    <Leg x={22} y={-23} upper={11} lower={9} w1={8} w2={7} color={c(k.coat)} foot={c(k.light)} ink={ink} phase={0.25} /><Leg x={-26} y={-24} upper={12} lower={9} w1={9} w2={7} color={c(k.coat)} foot={c(k.light)} ink={ink} phase={0} />
+    <path d="M-35-34C-36-46-24-49-10-46C6-48 18-50 27-46C35-40 34-24 26-20C10-15-16-15-27-19C-33-22-35-28-35-34Z" fill={c(k.coat)} {...l} /><path d="M28-20C10-15-16-15-27-19C-20-24 6-27 22-28C27-28 30-24 28-20Z" fill={c(k.light)} opacity=".85" />
+    <path d="M-20-47L-18-38M-10-46.500L-9-36M0-47L1-38" stroke={c(k.dark)} strokeWidth="3.4" strokeLinecap="round" />
+    <path d="M23-60C21-68 21-78 24-83C29-81 34-76 37-73C41-74 46-74 50-73C53-77 58-81 62-82C65-77 65-68 63-60C66-46 57-38 43-38C29-38 20-47 23-60Z" fill={c(k.coat)} {...l} />
+    <path d="M26-77L29-69M60-76L57-69" stroke={c('#e9a6a0')} strokeWidth="3" strokeLinecap="round" /><path d="M43-73V-66M37-72L38-67M49-72L48-67" stroke={c(k.dark)} strokeWidth="2.6" strokeLinecap="round" /><path d="M32-47C34-54 40-54 44-52C48-54 54-54 56-47C54-41 48-39 44-39C39-39 34-41 32-47Z" fill={c(k.light)} />
+    <g className="np-blink"><ellipse cx="35" cy="-58" rx="2.8" ry="3.7" fill="#2f2229" /><ellipse cx="53" cy="-58" rx="2.8" ry="3.7" fill="#2f2229" /><circle cx="36" cy="-59.500" r="1.1" fill="#fff" /><circle cx="54" cy="-59.500" r="1.1" fill="#fff" /></g>
+    <path d="M42-52.500H46L44-50ZM44-50C44-46 39-46 38.500-48M44-50C44-46 49-46 49.500-48" fill={c('#d97f7f')} {...l} strokeWidth="1.3" /><path d="M29-51L17-53M29-48L18-46M59-51L71-53M59-48L70-46" fill="none" {...l} strokeWidth="1" opacity=".55" />
+    <path d="M27-41C34-35 50-34 58-41" fill="none" stroke={ink} strokeWidth="6" strokeLinecap="round" /><path d="M27-41C34-35 50-34 58-41" fill="none" stroke={tone} strokeWidth="3.600" strokeLinecap="round" /><circle cx="43" cy="-34" r="3.600" fill={c('#e9bd68')} {...l} />
+  </> },
 }
-export default function Animal({ kind, cloth, ribbon, ink, night, open, flip }) {
-  const art = ART[kind]
-  const tone = c => mix(c, '#2c2846', night * 0.5)
-  const [x, y, s] = art.parcel
-  return <g transform={flip ? 'scale(-1 1)' : undefined}>
-    <ellipse cx="0" cy="1" rx={art.w * 0.42} ry="6" fill="#2b2027" opacity=".14" />
+export default function Animal({ kind, coat, cloth, ribbon, ink, night, open }) {
+  const art = ART[kind], [x, y, s] = art.parcel
+  const c = color => mix(color, '#2a2958', night * 0.44)
+  const line = { stroke: ink, strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' }
+  return <g>
+    <ellipse cx="0" cy="2" rx={art.w * 0.4} ry="6" fill="#1b1730" opacity=".2" />
     <g className="np-body">
-      {art.draw(tone, line(ink))}
-      {art.cloth && <path d={art.cloth} fill={mix(cloth, '#2c2846', night * 0.35)} {...line(ink)} />}
-      <Parcel x={x} y={y} s={s} cloth={mix(cloth, '#2c2846', night * 0.25)} ribbon={mix(ribbon, '#2c2846', night * 0.2)} ink={ink} gone={open} />
+      {art.draw(c, line, COATS[coat], c(cloth), ink)}
+      <Parcel x={x} y={y} s={s} cloth={c(cloth)} ribbon={c(ribbon)} line={line} gone={open} />
     </g>
-    <rect x={-art.w / 2} y={-art.h - 20} width={art.w} height={art.h + 34} fill="transparent" />
+    <rect x={-art.w / 2} y={-art.h - 16} width={art.w} height={art.h + 30} fill="transparent" />
   </g>
 }

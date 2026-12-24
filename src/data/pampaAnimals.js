@@ -1,11 +1,12 @@
-// Quem traz cada vale, na ordem, e onde fica na cena (x em fração da largura, y na altura de 900).
+// Quem traz cada vale, na ordem de chegada, e onde para na cena (x em fração da largura, y na altura de 900, escala).
+// side: de que lado entra andando. No fim todos ficam virados para o fogo.
 export const ANIMALS = [
-  { kind: 'cavalo', name: 'O cavalo', wide: [0.13, 745, 1.12], narrow: [0.2, 622, 0.74] },
-  { kind: 'ovelha', name: 'A ovelha', wide: [0.77, 700, 0.95], narrow: [0.82, 655, 0.74], flip: true },
-  { kind: 'queroquero', name: 'O quero-quero', wide: [0.665, 655, 0.68], narrow: [0.59, 636, 0.6] },
-  { kind: 'capivara', name: 'A capivara', wide: [0.885, 815, 1.1], narrow: [0.17, 868, 0.76] },
-  { kind: 'ema', name: 'A ema', wide: [0.27, 632, 0.62], narrow: [0.47, 572, 0.48] },
-  { kind: 'ovelheiro', name: 'O ovelheiro', wide: [0.285, 842, 0.95], narrow: [0.1, 758, 0.66] },
-  { kind: 'ovelha', name: 'Outra ovelha', wide: [0.845, 642, 0.6], narrow: [0.86, 566, 0.45] },
-  { kind: 'cavalo', name: 'Outro cavalo', wide: [0.4, 604, 0.4], narrow: [0.68, 552, 0.36], flip: true },
+  { kind: 'cavalo', coat: 'baio', name: 'O cavalo', side: -1, wide: [0.125, 752, 1.12], narrow: [0.2, 668, 0.68] },
+  { kind: 'ovelha', coat: 'branca', name: 'A ovelha', side: 1, wide: [0.785, 716, 0.98], narrow: [0.84, 664, 0.64] },
+  { kind: 'gato', coat: 'laranja', name: 'O gatinho', side: -1, wide: [0.245, 868, 1.18], narrow: [0.3, 884, 0.92] },
+  { kind: 'cavalo', coat: 'tordilho', name: 'O cavalo claro', side: 1, wide: [0.68, 640, 0.6], narrow: [0.56, 616, 0.46] },
+  { kind: 'ovelha', coat: 'preta', name: 'A ovelhinha', side: 1, wide: [0.9, 806, 0.84], narrow: [0.915, 862, 0.5] },
+  { kind: 'gato', coat: 'cinza', name: 'O gatinho cinza', side: 1, wide: [0.79, 872, 1.05], narrow: [0.47, 893, 0.7] },
+  { kind: 'ovelha', coat: 'branca', name: 'Outra ovelha', side: -1, wide: [0.225, 652, 0.62], narrow: [0.08, 602, 0.4] },
+  { kind: 'cavalo', coat: 'baio', name: 'Outro cavalo', side: 1, wide: [0.92, 652, 0.66], narrow: [0.88, 592, 0.4] },
 ]

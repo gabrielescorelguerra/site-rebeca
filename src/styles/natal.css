@@ -22,30 +22,46 @@
 .nt-trial :is(button, a, select) { padding: 3px 0; border: 0; background: none; color: #965365; font: inherit; cursor: pointer; } .nt-trial button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 4px; font-weight: 600; } .nt-trial a { text-decoration: underline; text-underline-offset: 4px; }
 
 /* ---------- pampas ---------- */
+.np-scene > :is(svg, canvas) { position: absolute; inset: 0; } .np-scene > canvas { width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; pointer-events: none; }
 .np-tap { cursor: pointer; } .np-tap:focus { outline: none; } .np-tap:focus-visible { outline: 2px dashed #fff; outline-offset: 6px; }
-.np-animal .np-body { transform-box: fill-box; transform-origin: 50% 100%; animation: np-idle 5s ease-in-out var(--d, 0s) infinite; }
-.np-animal:hover .np-body { animation-duration: 1.6s; }
-.np-animal.is-popping .np-body { animation: np-jump .5s ease-out 2; }
-.np-tail { transform-box: fill-box; transform-origin: 90% 10%; animation: np-tail 3.4s ease-in-out infinite; }
+/* chegar andando: o corpo avança, quadril e joelho alternam; ao parar, só respiram */
+.np-arrive { animation: np-arrive 8s linear both; }
+.np-hip, .np-knee { transform-origin: 0 0; transform: rotate(var(--rest, 0deg)); transition: transform .45s ease-out; }
+.np-animal { --gait: 1.15s; --hip: 19deg; --bend: 34deg; } .np-animal.is-ovelha { --gait: .72s; --hip: 21deg; --bend: 26deg; } .np-animal.is-gato { --gait: .66s; --hip: 24deg; --bend: 30deg; }
+.is-walking .np-hip { animation: np-hip var(--gait) ease-in-out calc(var(--p) * var(--gait) * -1) infinite; } .is-walking .np-knee { animation: np-knee var(--gait) ease-in-out calc(var(--p) * var(--gait) * -1) infinite; }
+.np-body { transform-box: fill-box; transform-origin: 50% 100%; animation: np-idle 5s ease-in-out var(--d, 0s) infinite; }
+.is-walking .np-body { animation: np-bob calc(var(--gait) / 2) ease-in-out infinite; }
+.is-popping .np-body { animation: np-jump .5s ease-out 2; }
+.np-tail { transform-box: fill-box; transform-origin: 90% 10%; animation: np-tail 3.4s ease-in-out infinite; } .np-cat-tail { transform-origin: -30px -38px; animation: np-cat-tail 2.8s ease-in-out infinite; }
+.np-blink { transform-box: fill-box; transform-origin: center; animation: nv-blink 4.6s infinite; }
 .np-parcel { transition: transform .9s .25s cubic-bezier(.3, -.2, .5, 1), opacity .3s .85s; } .np-parcel.is-gone { transform: translateY(-46px) rotate(24deg) scale(1.3); opacity: 0; }
-.np-star { animation: np-twinkle 4.5s ease-in-out infinite; }
-.np-letters polyline { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.1s ease-in-out; } .np-letters.is-on polyline { stroke-dashoffset: 0; }
-.np-grass { transform-box: fill-box; transform-origin: 50% 100%; animation: np-sway 4s ease-in-out infinite; } .np-tulip path:last-child { transition: fill .6s; }
-.np-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: np-flame .9s ease-in-out infinite alternate; } .np-glow { transform-origin: center; transform-box: fill-box; animation: np-glow 2.6s ease-in-out infinite alternate; }
+/* constelação: os traços surgem de estrela em estrela */
+.np-letters line { stroke-dasharray: 1 2; stroke-dashoffset: 1.01; transition: stroke-dashoffset .5s ease-in-out; } .np-letters.is-on line { stroke-dashoffset: 0; transition-delay: var(--at); }
+.np-node { animation: np-node 5s ease-in-out infinite; }
+.np-tulip { transform-origin: 0 0; animation: np-wind 4.2s ease-in-out infinite; } .np-tree { transform-origin: 0 0; animation: np-wind 6s ease-in-out infinite; --lean: .7deg; }
+.np-bulb { animation: np-bulb 2.4s ease-in-out infinite; }
+.np-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: np-flame .9s ease-in-out infinite alternate; } .np-glow { transform-origin: center; transform-box: fill-box; animation: np-glow 2.6s ease-in-out infinite alternate; } .np-warm { animation: np-warm 1.3s ease-in-out infinite alternate; }
 .np-spark { animation: np-spark 4.2s linear infinite; } .np-steam, .nv-steam { animation: np-steam 3.4s ease-in-out infinite; }
-.np-fly { animation: np-fly 7s ease-in-out infinite; }
+.np-fly { animation: np-fly 7s ease-in-out infinite; } .np-glint path { transform-origin: 0 0; animation: np-glint 3.6s ease-in-out infinite; }
 .np-cuia { transition: transform .75s var(--ease); } .np-cuia.is-up { transform: translate(-46px, -58px) rotate(-16deg); } .np-letter { transition: transform .6s .3s var(--ease); } .np-letter.is-out { transform: translateY(-26px) scale(1.18); }
-.np-tap:hover > .np-cuia, .np-tap:hover .np-cuia:not(.is-up) { transform: translateY(-6px) rotate(-3deg); }
-@keyframes np-idle { 0%, 100% { transform: none; } 50% { transform: scale(1.012, .985); } }
+.np-tap:hover .np-cuia:not(.is-up) { transform: translateY(-6px) rotate(-3deg); }
+@keyframes np-arrive { from { transform: translateX(var(--away)); } to { transform: none; } }
+@keyframes np-hip { 0%, 100% { transform: rotate(calc(var(--hip) * -1)); } 50% { transform: rotate(var(--hip)); } }
+@keyframes np-knee { 0%, 50% { transform: rotate(0deg); } 75% { transform: rotate(var(--bend)); } 100% { transform: rotate(0deg); } }
+@keyframes np-bob { 50% { transform: translateY(-2.4px) rotate(.5deg); } }
+@keyframes np-idle { 0%, 100% { transform: none; } 50% { transform: scale(1.01, .988); } }
 @keyframes np-jump { 0%, 100% { transform: none; } 45% { transform: translateY(-20px) rotate(-2deg); } 85% { transform: scale(1.05, .93); } }
 @keyframes np-tail { 0%, 70%, 100% { transform: none; } 80% { transform: rotate(9deg); } 90% { transform: rotate(-5deg); } }
-@keyframes np-twinkle { 50% { opacity: .35; } }
-@keyframes np-sway { 50% { transform: skewX(7deg); } }
-@keyframes np-flame { from { transform: scale(1, .93) skewX(-2deg); } to { transform: scale(.95, 1.08) skewX(3deg); } }
-@keyframes np-glow { from { transform: scale(.95); } to { transform: scale(1.05); } }
-@keyframes np-spark { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), -190px); } }
+@keyframes np-cat-tail { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(9deg); } }
+@keyframes np-node { 50% { transform: scale(.78) rotate(8deg); opacity: .75; } }
+@keyframes np-wind { 0%, 100% { transform: rotate(0deg); } 40% { transform: rotate(var(--lean, 7deg)); } 60% { transform: rotate(calc(var(--lean, 7deg) * .55)); } 75% { transform: rotate(calc(var(--lean, 7deg) * .85)); } }
+@keyframes np-bulb { 50% { opacity: .4; } }
+@keyframes np-flame { from { transform: scale(1, .93) skewX(-2deg); } to { transform: scale(.95, 1.08) skewX(5deg); } }
+@keyframes np-glow { from { transform: scale(.95); } to { transform: scale(1.05); } } @keyframes np-warm { to { opacity: .2; } }
+@keyframes np-spark { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--dx) + 50px), -190px); } }
 @keyframes np-steam { 50% { transform: translate(3px, -5px); opacity: .25; } }
 @keyframes np-fly { 0%, 100% { opacity: 0; transform: none; } 25% { opacity: 1; } 50% { opacity: .15; transform: translate(24px, -26px); } 75% { opacity: 1; transform: translate(-10px, -38px); } }
+@keyframes np-glint { 0%, 55%, 100% { transform: scale(0); } 72% { transform: scale(1) rotate(30deg); } }
 
 /* ---------- a viagem da cartinha ---------- */
 .nv-page { animation: nt-fade .7s both; }

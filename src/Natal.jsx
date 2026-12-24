@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Heart, LogOut, Pause, Music } from 'lucide-react'
+import { ArrowLeft, Heart, LogOut } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { logout, useAccess } from './lib/access'
 import { DEFAULT_CONFIG, STYLES, claimVale, listVales, loadNatalConfig, openVale, toneOf } from './data/natal'
@@ -114,7 +114,6 @@ export default function Natal() {
   }, [playing])
 
   const play = () => { setPlaying(true); music.current?.play().catch(err => { console.error(err); setPlaying(false) }) }
-  const toggleMusic = () => { if (playing) { music.current?.pause(); setPlaying(false) } else play() }
   const start = () => { setStarted(true); play() }
   const closeLetter = useCallback(() => { setReading(false); setLetterRead(true) }, [])
   const closeVoucher = useCallback(() => setShown(null), [])
@@ -138,14 +137,13 @@ export default function Natal() {
   const pampa = style === 'pampas'
 
   return <main className={`nt-shell is-${style}`}>
-    {!started ? <div className="nt-still" aria-hidden="true">{pampa && <PampaScene {...scene} skyMode={sky} />}</div>
+    {!started ? <div className="nt-still" aria-hidden="true">{pampa && <PampaScene {...scene} skyMode={sky} still />}</div>
       : pampa ? <PampaScene key={sky} {...scene} skyMode={sky} /> : <TripScene {...scene} />}
     <header className="links-header nt-header">
       <Link className="text-button" to="/" viewTransition><ArrowLeft size={16} />Voltar</Link>
-      {started && <button type="button" className="text-button" onClick={toggleMusic}>{playing ? <Pause size={14} aria-hidden="true" /> : <Music size={14} aria-hidden="true" />}{playing ? 'pausar música' : 'tocar música'}</button>}
       <span>rebeca <Heart size={16} fill="currentColor" aria-hidden="true" /><button type="button" className="text-button" onClick={logout}><LogOut size={14} aria-hidden="true" />sair</button></span>
     </header>
-    {started ? pampa && <div className="nt-title"><h1>Feliz Natal, meu amor<span aria-hidden="true">.</span></h1><p>{letterRead || !hasLetter ? 'cada bicho do campo trouxe um presente' : 'tem uma cartinha embaixo da cuia'}</p></div> : <section className="nt-start">
+    {started ? pampa && <div className="nt-title"><h1>Feliz Natal, meu amor<span aria-hidden="true">.</span></h1></div> : <section className="nt-start">
       <h1>Feliz Natal, meu amor<span aria-hidden="true">.</span></h1>
       <p>Fiz uma coisa para você. Fica melhor com som.</p>
       <button type="button" className="welcome-links-button nt-start-button" onClick={start}>Abrir <span aria-hidden="true">↗</span></button>

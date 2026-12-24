@@ -69,5 +69,5 @@ Quem está logado (fora do modo de teste) vê o cursor das outras pessoas na mes
 
 ## Natal
 Uma cena única em tela cheia, sem cartões, com o cabeçalho das outras páginas, título em Georgia e recados à mão. Desenho em SVG no traço da tulipa da home (linha fina, cor suave). A cena tem 900 de altura e a largura da tela (`useStage`): nada é cortado, só reposicionado (posições `wide` e `narrow`).
-- Pampas: coxilhas, fogo de chão, o casal num pala só, cuia com a cartinha embaixo, um bicho por vale, tulipas e iniciais que se desenham nas estrelas. Céu: anoitece, noite ou tempo real (`utils/pampaSky.js`).
+- Pampas: coxilhas, fogo de chão, o casal num pala só, pinheirinho enfeitado, cuia com a cartinha embaixo e tulipas. Cavalos, ovelhas e gatinhos chegam andando, um por vale. Capim com rajadas de vento, Via Láctea e estrelas ficam em canvas (`utils/pampaField.js`); as iniciais se desenham como constelação quando anoitece. Contornos sempre escuros, inclusive à noite. Sem botão de música nem frases de instrução. Céu: anoitece, noite ou tempo real (`utils/pampaSky.js`).
 - Viagem da cartinha: ele escreve em Curitiba, o envelope atravessa o mapa, ela recebe em João Pessoa e os presentes caem na areia. Pode ser pulada ou revista.

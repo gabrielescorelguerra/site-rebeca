@@ -80,7 +80,7 @@ export default function Settings() {
         {config.style === 'pampas' && <>
           <label>Céu<select value={config.sky} disabled={busy} onChange={event => pick({ sky: event.target.value })}>{SKIES.map(item => <option key={item.key} value={item.key}>{item.label}</option>)}</select></label>
           <label>Iniciais nas estrelas<input key={config.initials} defaultValue={config.initials} maxLength={3} autoCapitalize="characters" onBlur={event => { const initials = cleanInitials(event.target.value); if (initials !== config.initials) pick({ initials }) }} /></label>
-          <p className="st-muted">{SKIES.find(item => item.key === config.sky)?.hint} As iniciais se desenham quando ela toca no céu.</p>
+          <p className="st-muted">{SKIES.find(item => item.key === config.sky)?.hint} As iniciais se desenham nas estrelas quando anoitece.</p>
         </>}
       </div>
       <button type="button" className="st-link" onClick={() => { if (!letterDirty || window.confirm('A cartinha tem alterações não salvas. Sair mesmo assim?')) navigate('/natal', { viewTransition: true }) }}>Ver a página como prévia ↗</button>
