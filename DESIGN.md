@@ -11,7 +11,7 @@ Um espaço íntimo, romântico e tranquilo. Preserve o tom carinhoso, os espaço
 - Texto e controles em Inter/system-ui; etiquetas pequenas em caixa alta, com espaçamento entre letras.
 
 ## Componentes e composição
-A página inicial oferece duas ações: “Ver a próxima call” preenchida em rosa e “Nossos links” com contorno. Em telas estreitas, empilhe os botões. Preserve as saudações existentes.
+A página inicial oferece duas ações: “Ver a próxima call” preenchida em rosa e “Nós dois” com contorno (abre os links e, para o admin, a lista de desejos). Em telas estreitas, empilhe os botões. Preserve as saudações existentes.
 
 A página de links tem título amplo, introdução curta e cartões arredondados: título, descrição opcional e indicação de abertura externa. Duas colunas no desktop e uma no celular. O administrador vê campos editáveis, adicionar/remover e salvar. Os visitantes veem os links publicados.
 
@@ -29,6 +29,7 @@ Use rótulos visíveis, foco por teclado, nomes acessíveis para botões de íco
 - No celular, mantenha a ação de salvar acessível e espaço inferior para não encobrir os campos. Prévia modal deve preservar foco, Escape e movimento reduzido.
 
 ## Linguagem
+O casal é ele (admin) e ela (Rebeca): use “nós dois”, “juntos”; para ela, ideias dele aparecem como “ideia dele”.
 Use português simples e natural. Evite slogans decorativos como “feito com carinho”, “cada detalhe” e “um cantinho especial”. Remova frases que não acrescentam informação. No editor, prefira instruções diretas; nas mensagens pessoais, mantenha um tom de conversa, sem linguagem publicitária. Preserve textos personalizados salvos pelo usuário.
 
 ## Call não planejada
@@ -41,3 +42,32 @@ O botão “Testar como usuário comum” no editor ativa uma simulação nesta 
 - Blocos livres sobre uma grade de 12 colunas; em telas estreitas todos ocupam a largura toda.
 - Molduras, texturas e formas são CSS puro e usam a cor de destaque da página; mantenha as molduras antigas (chaves em `src/data/visuals.js`) para não quebrar chamadas salvas.
 - O editor segue a paleta do site (rosa antigo e creme); o visual de cada call é livre e fica por conta do conteúdo.
+
+## Caderno de sonhos
+Segunda escolha da página “Nós dois” (`/links?aba=lista`, para todos os usuários autenticados; a escolha “Links | Caderno de sonhos” fica no cabeçalho), na identidade do site: creme, rosa antigo, Georgia nas ideias e sistema nos controles.
+É uma bucket list num caderno de verdade, com altura fixa: quando não cabe mais nada, o conteúdo continua na próxima página (o caderno nunca cresce). No computador são duas páginas abertas; no celular, uma por vez.
+- Ordem das páginas: "Algum dia…" (ideias, mais novas primeiro; a 1ª página tem o título, o filtro "Tudo ▾" e o "Eu quero…") e depois um ano por vez, do mais recente ao mais antigo (a 1ª página do ano tem o número grande e a régua dos meses). Continuações dizem "continuação". Se sobrar uma página ímpar, ela fica em branco ("continua…").
+- Virar: puxe a página com o dedo/mouse (o ponto que você segurou fica sob o dedo; vira se passar da metade ou num peteleco, senão volta). Também: tocar no canto dobrado, setas do teclado ou as abas de divisória (Algum dia, 2026, 2025…) na lateral (no celular, em cima). A folha é de papel (components/PaperLeaf.jsx): 12 faixas encadeadas que curvam no meio da virada, com luz e sombra contínuas; clique, abas e dedo usam o mesmo motor. As páginas de baixo não são remontadas, então nada "recarrega" no fim da virada.
+- Marcador: a fitinha fica pendurada na lombada (no celular, uma pontinha no alto). Arraste e deite sobre uma página para marcá-la (salvo para os dois em planning_config, registro caderno-de-sonhos); arraste para fora do caderno para tirar. Em outra página, tocar na fita leva à página marcada. Ao virar, a folha passa por cima dela.
+- Escrita: anotar uma ideia nova = a frase é escrita da esquerda para a direita. Fizemos = o visto é desenhado e a frase é riscada à mão; a linha some, o caderno vira até o ano e lá a lembrança é escrita (título, risco, data, frase) e a polaroid cai presa com fita. Desmarcar = o risco é apagado. Excluir = passa a borracha. Os campos de "Fizemos"/editar aparecem como se escritos.
+- Papel e caneta: dentro do caderno nada parece site. Ideias, lembranças, datas e números são escritos à mão (Caveat, servida pelo próprio site em public/fonts) em cor de tinta, sobre papel pautado; bolinha e visto desenhados; riscado à mão; botões com borda desenhada. Nada é selecionável (exceto campos de texto) e as fotos não abrem em outra aba: tocar na polaroid a pega na mão, grande, com a legenda escrita.
+- Linhas com tamanho previsível: título até 2 linhas, detalhe 1 linha, frase da lembrança até 2 (o texto completo aparece ao editar). Se algo ainda não couber (um formulário aberto), rola dentro da página.
+- Barra acima do caderno: "X de Y riscadas", avisos, "Sortear uma" e "Adesivos". O sorteio aparece como um bilhete preso com fita sobre o caderno.
+- Marcar a bolinha abre "Fizemos" na própria linha (data editável, como foi, fotos). Ao guardar, o caderno vira até a página do ano e a lembrança aparece em destaque.
+- Capa: o caderno começa fechado (capa rosa antigo, etiqueta, elástico). "Abrir o caderno" vira a capa e mostra a folha de guarda; não volta na mesma sessão do navegador.
+- Adesivos (papelaria, desenhos próprios, sem emoji: selos, lacre de cera, flor prensada, bilhete, polaroid, ingresso, etiqueta, coração, estrela…): a cartela sobe de baixo; puxe um adesivo e ele segue o dedo com leve atraso, inclinando conforme o movimento; solto numa página ele é "pressionado" no papel; fora da página volta para a cartela. Arraste para mover (ele levanta). Toque para selecionar: a alça do canto gira e muda o tamanho num gesto só; o × descola. Ficam no Supabase (`bucket_stickers`: página, posição em %, giro, tamanho).
+- Detalhes de caderno, sempre discretos: textura de papel, espessura das folhas, costura na lombada, fitinha marcadora, linha de margem rosa, fita adesiva nas polaroids, números de página, canto dobrado.
+- Categorias: Sonhos, Bobeiras, Comidas, Viagens, Românticos, Aventuras (as chaves no banco não mudam).
+- Sem selos, emojis, confete ou barras de progresso.
+
+## Movimento
+- Tokens em `src/styles/motion.css`: curva `--ease-out`, entradas em cascata (`.stagger`), troca de página com View Transitions (navegadores sem suporte trocam direto), escolha entre seções com pílula deslizante, feedback de toque.
+- `prefers-reduced-motion` desliga animações e transições.
+
+## Cursores compartilhados
+Quem está logado (fora do modo de teste) vê o cursor das outras pessoas na mesma página, com nome e cor escolhidos no botão do canto inferior esquerdo. No celular aparece o ponto do toque. Usa Supabase Realtime (broadcast, sem tabela e sem guardar nada); se o Realtime estiver indisponível, o site funciona normalmente sem cursores.
+
+## Natal
+Uma cena única em tela cheia, sem cartões, com o cabeçalho das outras páginas, título em Georgia e recados à mão. Desenho em SVG no traço da tulipa da home (linha fina, cor suave). A cena tem 900 de altura e a largura da tela (`useStage`): nada é cortado, só reposicionado (posições `wide` e `narrow`).
+- Pampas: coxilhas, fogo de chão, o casal num pala só, pinheirinho enfeitado, cuia com a cartinha embaixo e tulipas. Cavalos, ovelhas e gatinhos chegam andando, um por vale. Capim com rajadas de vento, Via Láctea e estrelas ficam em canvas (`utils/pampaField.js`); as iniciais se desenham como constelação quando anoitece. Contornos sempre escuros, inclusive à noite. Sem botão de música nem frases de instrução. Céu: anoitece, noite ou tempo real (`utils/pampaSky.js`).
+- Viagem da cartinha: ele escreve em Curitiba, o envelope atravessa o mapa, ela recebe em João Pessoa e os presentes caem na areia. Pode ser pulada ou revista.

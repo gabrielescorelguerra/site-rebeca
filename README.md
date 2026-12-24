@@ -20,12 +20,26 @@ Rode `supabase-schema.sql` no SQL Editor. Ele cria a tabela `planning_config` (r
 
 ## Editor de call (`/admin`)
 
-O convite é uma lista de **blocos** numa grade de 12 colunas (`planning.blocks`):
+O convite é feito de **blocos** (`planning.blocks`) e tem dois modos, que se alternam no botão **Grade / Canvas livre** acima do palco:
+
+- **Canvas livre** (recomendado): uma prancheta de largura fixa (1200 px no computador, 390 px no celular) onde cada bloco tem posição, tamanho e giro livres (`block.frame`). A página final amplia ou reduz a prancheta inteira para caber na tela, então o que você vê no editor é o que ela vê. Seleção múltipla (Shift ou arrastar no vazio), ímã com guias, alinhar/distribuir, camadas, zoom (Ctrl + roda) e atalhos: setas (1 px, Shift 10), Delete, Ctrl+D, Ctrl+A. Ao trocar da grade, a call é convertida medindo onde cada bloco aparece, sem mudar a aparência. No celular, os blocos vêm em coluna (ordem de cima para baixo do computador) até você ligar “Posicionar à mão no celular”.
+- **Grade:** 12 colunas, como antes. As posições do canvas são guardadas; voltar à grade não apaga nada.
+
+Detalhes do editor:
 
 - **Biblioteca** (esquerda): arraste um bloco para o palco ou clique para adicionar; aba *Camadas* para reordenar; aba *Modelos* com layouts prontos.
-- **Palco** (centro): clique para selecionar, arraste a alça para mover, arraste a borda direita para mudar a largura. Desfazer/refazer com `Ctrl+Z` / `Ctrl+Shift+Z`, `Ctrl+S` publica, `Alt+setas` move com o teclado.
+- **Palco** (centro): clique para selecionar; clique de novo no texto para digitar ali mesmo. Arraste o bloco para posicioná-lo livremente (Alt desliga o ímã no zero), a alça superior troca a ordem, a borda direita muda a largura, a de baixo a altura e o círculo gira. Uma barra flutuante junto ao bloco traz tamanho, negrito, itálico, cor, alinhamento, moldura, formato e largura. Setas deslocam o bloco, `Alt+setas` reordenam, `Enter` edita o texto; `Ctrl+Z`/`Ctrl+Shift+Z` desfazem/refazem e `Ctrl+S` publica. O tamanho do texto vale em px exatos, igual no editor e na página final (só telas estreitas diminuem).
 - **Propriedades** (direita): conteúdo, estilo (moldura, forma, fonte, cor, posição, inclinação) e movimento de cada bloco; sem seleção, ajustes da página (encontro, tema, fundo, moldura e animações).
 
 **Elementos interativos** (grupo “Interativos” na biblioteca): confirmação de presença, votação, pergunta com texto, checklist, quiz, segredo (abre ao tocar, numa data ou com senha) e surpresa (chuva de corações). As respostas dela ficam na tabela `call_responses` (uma por bloco e por call) e aparecem no painel “Resposta dela” ao selecionar o bloco. Quando você visita `/planejamento` como admin ou no modo de teste, as respostas **não** são gravadas. A senha do bloco “Segredo” é só brincadeira: fica no código da página.
 
 Registros antigos (campos soltos como `showActivities`, `activities`…) são convertidos em blocos automaticamente ao abrir; os campos antigos continuam no registro. Publicar compara a versão carregada (`updated_at`) e avisa se a call foi alterada em outro lugar.
+
+## Natal (surpresa)
+
+`/configuracoes` (só admin) liga ou esconde a página `/natal`, escolhe a versão (Pampas ou Viagem da cartinha), o céu, as iniciais, a cartinha e os vales. Tudo fica em `planning_config`: o registro `natal` e um registro `natal-vale-…` por vale. Cada vale é baixado uma única vez (a condição vai no próprio update). Admin e modo de teste nunca gastam os vales. Como no resto do site, esconder a página não é proteção real.
+
+A música é "Noite Feliz" (domínio público) em arranjo próprio de milonga: `public/audio/noite-feliz-milonga.mp3`, gerado por `scripts/milonga.py` com os instrumentos do MuseScore General SoundFont (licença MIT). Começa no toque em "Abrir".
+
+## Caderno de sonhos (bucket list do casal)
+Escolha “Caderno de sonhos” dentro de “Nós dois” (`/links?aba=lista`, para todos os usuários autenticados). Ideias (riscadas como numa bucket list), sorteio, fotos e lembranças ficam na tabela `bucket_items` (uma linha por ideia). Os adesivos ficam na tabela `bucket_stickers`. Execute os trechos finais de `supabase-schema.sql` no Supabase antes de usar. As fotos vão para o bucket `call-media`.
