@@ -77,8 +77,7 @@ const OPTIONS = [{ key: 'links', label: 'Links' }, { key: 'lista', label: 'Cader
 export default function Links() {
   const { admin, authenticated, testing } = useAccess()
   const [params, setParams] = useSearchParams()
-  // A lista ainda é só do admin: quem não é admin (inclusive no modo de teste) não vê a escolha nem abre pela URL.
-  const wanted = admin && params.get('aba') === 'lista' ? 'lista' : 'links'
+  const wanted = params.get('aba') === 'lista' ? 'lista' : 'links'
   const [shown, setShown] = useState(wanted)
   const [listaVisited, setListaVisited] = useState(wanted === 'lista')
   const [linksDirty, setLinksDirty] = useState(false)
@@ -97,14 +96,14 @@ export default function Links() {
   const panel = key => `section-panel ${shown === key ? (leaving ? 'is-leaving' : 'is-entering') : ''}`
 
   return <main className="site-shell links-shell">
-    <header className={`links-header ${admin ? 'has-switch' : ''}`}>
+    <header className="links-header has-switch">
       <Link className="text-button" to="/" viewTransition onClick={event => { if (linksDirty && !window.confirm('Sair sem salvar as alterações?')) event.preventDefault() }}><ArrowLeft size={16} />Voltar</Link>
-      {admin && <SectionSwitch options={OPTIONS} value={wanted} onChange={choose} label="Seções" />}
+      <SectionSwitch options={OPTIONS} value={wanted} onChange={choose} label="Seções" />
       <span>rebeca <Heart size={16} fill="currentColor" aria-hidden="true" /><button type="button" className="text-button" onClick={logout}><LogOut size={14} aria-hidden="true" />sair</button></span>
     </header>
     <div className="section-stage" style={{ '--dir': dir }}>
       <div id="panel-links" role="tabpanel" aria-labelledby="tab-links" className={panel('links')} hidden={shown !== 'links'}><LinksPanel admin={admin} authenticated={authenticated} onDirty={setLinksDirty} /></div>
-      {admin && (listaVisited || wanted === 'lista') && <div id="panel-lista" role="tabpanel" aria-labelledby="tab-lista" className={panel('lista')} hidden={shown !== 'lista'}><BucketList role={role} /></div>}
+      {(listaVisited || wanted === 'lista') && <div id="panel-lista" role="tabpanel" aria-labelledby="tab-lista" className={panel('lista')} hidden={shown !== 'lista'}><BucketList role={role} /></div>}
     </div>
   </main>
 }
