@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { logout, useAccess } from './lib/access'
 import { DEFAULT_CONFIG, STYLES, claimVale, listVales, loadNatalConfig, openVale, toneOf } from './data/natal'
 import { SKIES } from './utils/pampaSky'
-import { startMilonga } from './utils/milonga'
+import { createPlayer, preloadMilonga } from './utils/milonga'
 import { downloadBlob, voucherBlob } from './utils/voucherImage'
 import PampaScene from './components/natal/PampaScene'
 import TripScene from './components/natal/TripScene'
@@ -105,14 +105,15 @@ export default function Natal() {
   // Desativada: quem não é admin volta para o início, sem saber que existe.
   const hidden = config && !config.enabled && !admin
   useEffect(() => { if (hidden) navigate('/', { replace: true }) }, [hidden, navigate])
-  useEffect(() => () => { music.current?.stop(); music.current = null }, [])
+  // baixa a música enquanto ela lê a abertura, para tocar na hora do toque
+  useEffect(() => { const player = createPlayer(preloadMilonga()); music.current = player; return () => { player.stop(); music.current = null } }, [])
   useEffect(() => {
-    const onVisible = () => { if (!music.current || !playing) return; if (document.hidden) music.current.pause(); else music.current.resume() }
+    const onVisible = () => { if (!music.current || !playing) return; if (document.hidden) music.current.pause(); else music.current.play().catch(() => setPlaying(false)) }
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [playing])
 
-  const play = () => { if (!music.current) music.current = startMilonga(); else music.current.resume(); setPlaying(Boolean(music.current)) }
+  const play = () => { setPlaying(true); music.current?.play().catch(err => { console.error(err); setPlaying(false) }) }
   const toggleMusic = () => { if (playing) { music.current?.pause(); setPlaying(false) } else play() }
   const start = () => { setStarted(true); play() }
   const closeLetter = useCallback(() => { setReading(false); setLetterRead(true) }, [])

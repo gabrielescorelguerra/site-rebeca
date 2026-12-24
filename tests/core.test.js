@@ -273,7 +273,6 @@ test('páginas dos adesivos seguem o formato do banco', () => {
 
 import { hourFor, skyAt } from '../src/utils/pampaSky.js'
 import { cleanInitials, constellation } from '../src/utils/starLetters.js'
-import { BARS } from '../src/utils/milonga.js'
 
 test('céu dos pampas: dia sem estrelas, noite com estrelas, qualquer hora válida', () => {
   assert.equal(skyAt(12).stars, 0)
@@ -286,8 +285,4 @@ test('iniciais viram constelação', () => {
   assert.equal(cleanInitials('gé 1r!x'), 'GER')
   assert.equal(constellation('').lines.length, 0)
   for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') assert.ok(constellation(letter).stars.length >= 2)
-})
-
-test('milonga: nenhuma nota passa do compasso de 8 partes', () => {
-  for (const { bar: [, ...notes] } of BARS) for (const [step, , length] of notes) assert.ok(step + length <= 8)
 })

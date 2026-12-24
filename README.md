@@ -39,7 +39,7 @@ Registros antigos (campos soltos como `showActivities`, `activities`…) são co
 
 `/configuracoes` (só admin) liga ou esconde a página `/natal`, escolhe a versão (Pampas ou Viagem da cartinha), o céu, as iniciais, a cartinha e os vales. Tudo fica em `planning_config`: o registro `natal` e um registro `natal-vale-…` por vale. Cada vale é baixado uma única vez (a condição vai no próprio update). Admin e modo de teste nunca gastam os vales. Como no resto do site, esconder a página não é proteção real.
 
-A música é "Noite Feliz" (domínio público) em arranjo de milonga, sintetizada em `src/utils/milonga.js`; começa no toque em "Abrir".
+A música é "Noite Feliz" (domínio público) em arranjo próprio de milonga: `public/audio/noite-feliz-milonga.mp3`, gerado por `scripts/milonga.py` com os instrumentos do MuseScore General SoundFont (licença MIT). Começa no toque em "Abrir".
 
 ## Caderno de sonhos (bucket list do casal)
 Escolha “Caderno de sonhos” dentro de “Nós dois” (`/links?aba=lista`, para todos os usuários autenticados). Ideias (riscadas como numa bucket list), sorteio, fotos e lembranças ficam na tabela `bucket_items` (uma linha por ideia). Os adesivos ficam na tabela `bucket_stickers`. Execute os trechos finais de `supabase-schema.sql` no Supabase antes de usar. As fotos vão para o bucket `call-media`.
