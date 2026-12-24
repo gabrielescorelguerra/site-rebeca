@@ -1,0 +1,100 @@
+import { toneOf } from '../data/natal'
+
+// Desenha o vale como uma imagem (PNG) para ela guardar: um ingresso de papel creme com canhoto colorido.
+const W = 1600, H = 900
+
+async function loadHand() {
+  try {
+    if (![...document.fonts].some(face => face.family.replace(/["']/g, '') === 'Caveat Caderno')) {
+      const face = new FontFace('Caveat Caderno', "url('/fonts/caveat-latin.woff2') format('woff2')", { weight: '400 700' })
+      document.fonts.add(await face.load())
+    }
+    await document.fonts.load("600 64px 'Caveat Caderno'")
+    return "'Caveat Caderno', cursive"
+  } catch { return 'cursive' }
+}
+
+function wrap(ctx, text, maxWidth) {
+  const lines = []
+  let line = ''
+  for (const word of String(text).split(/\s+/)) {
+    const next = line ? `${line} ${word}` : word
+    if (ctx.measureText(next).width > maxWidth && line) { lines.push(line); line = word } else line = next
+  }
+  if (line) lines.push(line)
+  return lines
+}
+
+export async function voucherBlob(vale, { number = 1, from = 'Amor', to = 'Rebeca' } = {}) {
+  const hand = await loadHand()
+  const tone = toneOf(vale.tone)
+  const canvas = document.createElement('canvas')
+  canvas.width = W; canvas.height = H
+  const ctx = canvas.getContext('2d')
+
+  // fundo
+  ctx.fillStyle = '#1f3b33'; ctx.fillRect(0, 0, W, H)
+  for (let i = 0; i < 140; i++) { ctx.fillStyle = `rgba(255,255,255,${0.15 + ((i * 37) % 50) / 100})`; ctx.beginPath(); ctx.arc((i * 263) % W, (i * 151) % H, 1 + (i % 4), 0, Math.PI * 2); ctx.fill() }
+
+  // o ingresso
+  const x = 110, y = 120, w = W - 220, h = H - 240, stub = 330
+  ctx.save()
+  ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 18
+  ctx.fillStyle = '#fbf3ea'
+  ctx.beginPath(); ctx.roundRect(x, y, w, h, 26); ctx.fill()
+  ctx.restore()
+  // canhoto colorido
+  ctx.save(); ctx.beginPath(); ctx.roundRect(x, y, w, h, 26); ctx.clip()
+  ctx.fillStyle = tone.box; ctx.fillRect(x, y, stub, h)
+  ctx.fillStyle = 'rgba(255,255,255,.12)'; for (let i = 0; i < 12; i++) ctx.fillRect(x + i * 30 - 40, y, 12, h)
+  ctx.restore()
+  // picote
+  ctx.fillStyle = '#1f3b33'
+  ctx.beginPath(); ctx.arc(x + stub, y, 26, 0, Math.PI * 2); ctx.arc(x + stub, y + h, 26, 0, Math.PI * 2); ctx.fill()
+  ctx.strokeStyle = 'rgba(80,60,60,.35)'; ctx.setLineDash([10, 12]); ctx.lineWidth = 3
+  ctx.beginPath(); ctx.moveTo(x + stub, y + 40); ctx.lineTo(x + stub, y + h - 40); ctx.stroke(); ctx.setLineDash([])
+
+  // canhoto: "VALE" e número
+  ctx.fillStyle = tone.key === 'neve' ? '#7e2a37' : '#fff8f0'
+  ctx.textAlign = 'center'
+  ctx.font = '600 30px Georgia, serif'; ctx.fillText('V A L E', x + stub / 2, y + 120)
+  ctx.font = `700 150px ${hand}`; ctx.fillText(String(number).padStart(2, '0'), x + stub / 2, y + 300)
+  ctx.font = 'italic 30px Georgia, serif'; ctx.fillText('Natal 2026', x + stub / 2, y + h - 80)
+
+  // corpo
+  const bx = x + stub + 80, bw = w - stub - 160
+  ctx.textAlign = 'left'
+  ctx.fillStyle = '#a05468'; ctx.font = '600 26px Georgia, serif'; ctx.fillText('UM PRESENTE PARA VOCÊ', bx, y + 100)
+  ctx.fillStyle = '#5b2a36'; ctx.font = `italic 76px Georgia, serif`
+  const titleLines = wrap(ctx, vale.title, bw).slice(0, 2)
+  titleLines.forEach((line, i) => ctx.fillText(line, bx, y + 190 + i * 84))
+  ctx.fillStyle = '#3b3346'; ctx.font = `500 50px ${hand}`
+  const top = y + 190 + titleLines.length * 84 + 10
+  wrap(ctx, vale.description, bw).slice(0, 3).forEach((line, i) => ctx.fillText(line, bx, top + i * 58))
+  // rodapé
+  ctx.strokeStyle = '#e6d6cf'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, y + h - 120); ctx.lineTo(bx + bw, y + h - 120); ctx.stroke()
+  ctx.fillStyle = '#8a7a82'; ctx.font = `46px ${hand}`
+  ctx.fillText(`de: ${from}`, bx, y + h - 60)
+  ctx.fillText(`para: ${to}`, bx + bw / 2, y + h - 60)
+  ctx.font = 'italic 24px Georgia, serif'; ctx.textAlign = 'right'
+  ctx.fillText('válido uma vez, sem prazo', bx + bw, y + 60)
+
+  // lacre
+  ctx.save(); ctx.translate(x + w - 110, y + h - 150); ctx.rotate(-0.2)
+  const grad = ctx.createRadialGradient(-12, -14, 4, 0, 0, 62); grad.addColorStop(0, '#c0657d'); grad.addColorStop(1, '#6f3245')
+  ctx.fillStyle = grad; ctx.beginPath()
+  for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2, r = 58 + (i % 2 ? 5 : -3); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) }
+  ctx.closePath(); ctx.fill()
+  ctx.fillStyle = '#e8a3b4'; ctx.font = `700 56px ${hand}`; ctx.textAlign = 'center'; ctx.fillText('♥', 0, 18)
+  ctx.restore()
+
+  return new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
+}
+
+export function downloadBlob(blob, name) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url; a.download = name
+  document.body.appendChild(a); a.click(); a.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 4000)
+}

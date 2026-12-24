@@ -5,7 +5,8 @@ import { CATEGORIES, LEVELS, MAX_PHOTOS, categoryOf, counts, fromDateInput, pick
 import { uploadImage } from '../data/media'
 import { addSticker, listStickers, pageKey, removeSticker, updateSticker } from '../data/bucketStickers'
 import { StickerLayer, StickerSheet } from './StickerLayer'
-import PaperLeaf, { applyLeaf, runLeaf } from './PaperLeaf'
+import PaperLeaf from './PaperLeaf'
+import { applyLeaf, runLeaf } from '../utils/paperLeaf'
 import { loadBookmark, saveBookmark } from '../data/notebook'
 import '../styles/bucket.css'
 

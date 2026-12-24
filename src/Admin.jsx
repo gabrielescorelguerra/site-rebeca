@@ -402,6 +402,7 @@ function Admin() {
       <button type="button" className="text-button" onClick={() => leave('/')}><ArrowLeft size={16} />Voltar</button>
       <span className="studio-brand"><Heart size={16} fill="currentColor" />rebeca <span>/</span> editor de call</span>
       <div className="studio-header-actions">
+        <button type="button" className="secondary-button" onClick={() => leave('/configuracoes')}><Settings2 size={15} />Configurações</button>
         <button type="button" className="secondary-button" disabled={!planning} onClick={testAsUser}><Eye size={15} />Ver como ela</button>
         <button type="button" className="studio-save" disabled={!dirty || status === 'saving'} onClick={() => save()}><Save size={16} />{status === 'saving' ? 'Publicando…' : 'Publicar'}</button>
       </div>

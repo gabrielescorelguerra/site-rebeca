@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Heart } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { randomAffectionateName, randomAffectionatePhrase } from './utils/random'
 import { useAccess, logout } from './lib/access'
+import { loadNatalConfig } from './data/natal'
 
 function getGreeting(hour) {
   if (hour >= 5 && hour < 12) return 'Bom dia'
@@ -14,6 +15,14 @@ function App() {
   const [isOpening, setIsOpening] = useState(false)
   const { admin, authenticated: isAuthenticated } = useAccess()
   const navigate = useNavigate()
+  const [natalOn, setNatalOn] = useState(false)
+  // O botão de Natal só aparece para quem está logado e depois de ativado em Configurações.
+  useEffect(() => {
+    if (!isAuthenticated) return undefined
+    let alive = true
+    loadNatalConfig().then(config => { if (alive) setNatalOn(config.enabled) }).catch(err => console.error(err))
+    return () => { alive = false }
+  }, [isAuthenticated])
   const mainMessage = useMemo(() => {
     const now = new Date()
     const name = randomAffectionateName()
@@ -52,6 +61,7 @@ function App() {
         <span className="flex items-center gap-4">
         <span className="font-semibold text-[#31292d]">rebeca</span>
         <Heart className="heart-beat size-4 text-[#bd7184]" strokeWidth={1.8} fill="currentColor" aria-hidden="true" />
+        {admin && <button className="cursor-pointer transition-all duration-200 hover:text-[#965365]" type="button" onClick={() => navigate('/configuracoes', { viewTransition: true })}>configurações</button>}
         {isAuthenticated && (
           <button
             className="cursor-pointer transition-all duration-200 hover:-translate-x-1 hover:text-[#965365]"
@@ -86,6 +96,7 @@ function App() {
         </button>
 
         <button type="button" className="welcome-links-button" onClick={() => navigate('/links', { viewTransition: true })}>Nós dois <span aria-hidden="true">↗</span></button>
+        {isAuthenticated && natalOn && <button type="button" className="welcome-links-button" onClick={() => navigate('/natal', { viewTransition: true })}>Um presente de Natal <span aria-hidden="true">↗</span></button>}
         </div>
 
       </section>
