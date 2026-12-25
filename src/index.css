@@ -290,7 +290,8 @@ textarea.admin-input { resize: vertical; }
 .garland-button svg { display: block; width: 100%; overflow: visible; }
 .garland-button > span { position: absolute; left: 0; right: 0; top: 46.500%; font: normal 25px/1 Georgia, serif; letter-spacing: -.03em; }
 .garland-button:hover { transform: translateY(-3px) rotate(-1deg); } .garland-button:active { transform: scale(.97); transition-duration: .1s; } .garland-button:focus-visible { outline: 2px solid #965365; outline-offset: 5px; border-radius: 20px; }
-@media (prefers-reduced-motion: reduce) { .garland-button, .garland-button:hover .welcome-links-button:hover { transform: translateY(-4px); background: #f2e4e7; }
+@media (prefers-reduced-motion: reduce) { .garland-button { transition: none; } }
+.welcome-links-button:hover { transform: translateY(-4px); background: #f2e4e7; }
 .links-shell { min-height: 100svh; padding: 30px 6vw; color: #31292d; }
 .links-header { display: flex; align-items: center; justify-content: space-between; }
 .links-header > span { display: flex; align-items: center; gap: 12px; color: #965365; font-size: 12px; }
