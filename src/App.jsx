@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { randomAffectionateName, randomAffectionatePhrase } from './utils/random'
 import { useAccess, logout } from './lib/access'
 import { loadNatalConfig } from './data/natal'
+import GarlandButton from './components/natal/GarlandButton'
 import { milonga } from './utils/milonga'
 
 function getGreeting(hour) {
@@ -105,7 +106,7 @@ function App() {
         </button>
 
         <button type="button" className="welcome-links-button" onClick={() => navigate('/links', { viewTransition: true })}>Nós dois <span aria-hidden="true">↗</span></button>
-        {isAuthenticated && natalOn && <button type="button" className="welcome-links-button" onClick={openNatal}>Natal <span aria-hidden="true">↗</span></button>}
+        {isAuthenticated && natalOn && <GarlandButton onClick={openNatal}>Natal</GarlandButton>}
         </div>
 
       </section>

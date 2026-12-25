@@ -1,14 +1,16 @@
 """Gera public/audio/noite-feliz-milonga.mp3.
 
 "Noite Feliz" (Franz Gruber, 1818, domínio público) em arranjo próprio de milonga campeira.
-Instrumentos: MuseScore General (licença MIT). Precisa de: fluidsynth, ffmpeg, musescore-general-soundfont-lossless,
-pip install mido numpy. Uso: python3 scripts/milonga.py pasta-temporaria
+Violões: gravações reais do FreePats (CC0), em violao.py. Demais instrumentos: MuseScore General (licença MIT). Precisa de: fluidsynth, ffmpeg, musescore-general-soundfont-lossless,
+pip install mido numpy e um clone de https://github.com/freepats/spanish-classical-guitar.
+Uso: python3 scripts/milonga.py pasta-temporaria pasta-do-violao
 """
 import random, subprocess, sys, wave
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import mido
 import numpy as np
+import violao
 
 random.seed(12)
 TMP = Path(sys.argv[1]); TMP.mkdir(parents=True, exist_ok=True)
@@ -52,12 +54,12 @@ def swell(track, t, d, lo, hi, tail=None):
 strum = -1
 def guitar(t, chord, s, vel=62, last=False, busy=True):
     b1, b2, b3, a, b, c = CH[chord]
-    note('violao', t, b1, 3.4 * s, vel + 14); note('violao', t + 3 * s, b2, 3 * s, vel + 2); note('violao', t + 6 * s, b3, 2 * s, vel + 6)
+    note('violao', t, b1, 5.8 * s, vel + 14); note('violao', t + 3 * s, b2, 3.2 * s, vel + 2); note('violao', t + 6 * s, b3, 2.1 * s, vel + 6)
     global strum; strum += 1
     pattern = [(2, a, -12), (4, b, -10), (6, c, -12)] if not busy else [
         [(1, a, -14), (2, b, -9), (4, c, -5), (5, b, -13), (7, a, -10)], [(1, b, -12), (2, c, -7), (4, b, -9), (5, a, -14), (7, c, -11)],
         [(1, a, -13), (2, c, -7), (4, b, -8), (5, c, -12), (6, b, -14), (7, a, -12)], [(2, b, -8), (4, c, -6), (5, b, -13), (7, b, -13)]][(0, 1, 0, 2, 0, 1, 2, 3)[strum % 8]]
-    for k, n, dv in pattern: note('violao', t + k * s, n, 2.6 * s, vel + dv)
+    for k, n, dv in pattern: note('violao', t + k * s, n, (8.2 - k) * s, vel + dv)  # soa até trocar o acorde
     if busy: note('violao', t + 0.012, b, 2 * s, vel - 14)
 
 t, bar = 0.25, STEP * 8
@@ -70,10 +72,11 @@ for i, ch in enumerate(INTRO):
     t += bar
 # --- primeira volta: violões, depois contrabaixo e violoncelo
 for i, (ch, mel) in enumerate(SONG):
-    breathe(i); guitar(t, ch, STEP, 58 + (4 if 16 <= i < 20 else 0))
+    breathe(i); up = 12 if i >= 8 else 0  # começa na região grave do violão e abre para a aguda
+    guitar(t, ch, STEP, 58 + (4 if 16 <= i < 20 else 0) - (7 if i < 8 else 0))
     for k, n, d in mel:
-        if k == 0 and i in (4, 12, 16, 19): note('solo', t - 0.075, n + 10 if (n + 10) in SCALE + [x + 12 for x in SCALE] else n + 11, 0.09, 60, 0)
-        note('solo', t + k * STEP, n + 12, d * STEP * 1.3, (84 if k == 0 else 74) + (6 if 16 <= i < 20 else 0) - (5 if i % 8 == 7 else 0))
+        if k == 0 and i in (4, 12, 16, 19): note('solo', t - 0.075, (n - 2 if n - 2 in SCALE else n - 1) + up, 0.09, 60, 0)
+        note('solo', t + k * STEP, n + up, d * STEP * 1.12, (84 if k == 0 else 74) + (6 if 16 <= i < 20 else 0) - (5 if i % 8 == 7 else 0))
         low = second(n + 12, ch)
         if i >= 8 and low and d >= 2: note('solo', t + k * STEP + 0.018, low, d * STEP * 1.2, 58)
     if i >= 8:
@@ -157,7 +160,11 @@ def render(name):
     with wave.open(str(TMP / f'{name}.wav')) as w: data = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2).astype(np.float64) / 32768
     size = int(TOTAL * SR); out = np.zeros((size, 2)); out[:min(size, len(data))] = data[:size]
     return name, out
-with ThreadPoolExecutor(4) as pool: stems = dict(pool.map(render, tracks))
+guitars = ('violao', 'solo')
+with ThreadPoolExecutor(4) as pool: stems = dict(pool.map(render, [k for k in tracks if k not in guitars]))
+bank = violao.load(sys.argv[2])
+for k in guitars: stems[k] = violao.play(bank, tracks[k], int(TOTAL * SR) / SR, solo=k == 'solo')
+assert all(len(x) == int(TOTAL * SR) for x in stems.values())
 
 # sala: reverberação curta e quente, com começo atrasado para não borrar o ataque
 n = int(SR * 2.4); rng = np.random.default_rng(4); decay = np.exp(-np.arange(n) / SR * 3.1)
@@ -179,7 +186,7 @@ for name, stem in stems.items():
     mono = stem.mean(1, keepdims=True); stem = mono * 0.6 + stem * 0.4
     stem = stem * [np.cos((pan + 1) * np.pi / 4) * 1.414, np.sin((pan + 1) * np.pi / 4) * 1.414]
     S = np.fft.rfft(stem, size + n, axis=0) * (freqs ** 2 / (freqs ** 2 + cut ** 2))[:, None]
-    if name in ('solo', 'violao'): S *= (1 + 0.35 * np.exp(-((np.log2(np.maximum(freqs, 1) / 2600)) ** 2)))[:, None]
+    if name in ('solo', 'violao'): S *= ((1 + 1.1 * np.exp(-((np.log2(np.maximum(freqs, 1) / 2600)) ** 2) / 1.6)) * (1 - 0.2 * np.exp(-((np.log2(np.maximum(freqs, 1) / 380)) ** 2))))[:, None]
     if name == 'canto': S *= (1 - 0.3 * np.exp(-((np.log2(np.maximum(freqs, 1) / 2900)) ** 2)))[:, None]
     dry = np.fft.irfft(S, size + n, axis=0); gain = 10 ** (target / 20) / loud(dry)
     mixed += np.fft.irfft(S * gain * (1 + 0.55 * wet * IR), size + n, axis=0); levels[name] = 20 * np.log10(gain)

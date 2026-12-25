@@ -45,7 +45,7 @@ A página `/natal` só aparece para ela quando ligada em Configurações. A conf
 
 Os modelos, cores, letras e formatos dos vales estão em `src/data/voucherStyles.js` e os desenhos em `src/components/natal/VoucherArt.jsx`.
 
-A música é "Noite Feliz" (domínio público) em arranjo próprio de milonga: `public/audio/noite-feliz-milonga.mp3`, gerado por `scripts/milonga.py` com os instrumentos do MuseScore General SoundFont (licença MIT). Começa no toque em "Natal", na página inicial.
+A música é "Noite Feliz" (domínio público) em arranjo próprio de milonga: `public/audio/noite-feliz-milonga.mp3`, gerado por `scripts/milonga.py` com violões tocados a partir de gravações reais do FreePats (CC0, `scripts/violao.py`) e os demais instrumentos do MuseScore General SoundFont (licença MIT). Começa no toque em "Natal", na página inicial.
 
 ## Caderno de sonhos (bucket list do casal)
 Escolha “Caderno de sonhos” dentro de “Nós dois” (`/links?aba=lista`, para todos os usuários autenticados). Ideias (riscadas como numa bucket list), sorteio, fotos e lembranças ficam na tabela `bucket_items` (uma linha por ideia). Os adesivos ficam na tabela `bucket_stickers`. Execute os trechos finais de `supabase-schema.sql` no Supabase antes de usar. As fotos vão para o bucket `call-media`.

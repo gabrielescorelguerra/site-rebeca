@@ -283,8 +283,14 @@ textarea.admin-input { resize: vertical; }
 
 
 
-.welcome-actions { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.welcome-actions { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
 .welcome-links-button { display: inline-flex; align-items: center; justify-content: space-between; gap: 32px; min-width: 222px; padding: 15px 21px; border: 1px solid #bd7184; border-radius: 999px; color: #965365; font-size: 13px; cursor: pointer; transition: transform .2s, background .2s; }
+.garland-button { position: relative; align-self: center; min-width: 222px; height: 60px; margin: 22px 14px 16px; border-radius: 999px; background: none; color: #fffaf1; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .35s cubic-bezier(.22, 1, .36, 1); }
+.garland-button svg { position: absolute; left: -26px; top: -26px; pointer-events: none; filter: drop-shadow(0 7px 9px #2f4f4126); }
+.garland-label { position: relative; display: flex; align-items: center; justify-content: space-between; padding: 9px 36px 0 62px; font: normal 22px/1 Georgia, serif; letter-spacing: -.02em; } .garland-label i { font: 15px Inter, sans-serif; }
+.garland-button:hover { transform: translateY(-4px); } .garland-button:active { transform: scale(.97); transition-duration: .1s; } .garland-button:focus-visible { outline: 2px solid #965365; outline-offset: 14px; }
+.garland-lights g { animation: garland-glow 3.2s ease-in-out infinite alternate; } .garland-lights g:nth-child(even) { animation-delay: -1.6s; } @keyframes garland-glow { from { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .garland-button, .garland-lights g { animation: none; transition: none; } }
 .welcome-links-button:hover { transform: translateY(-4px); background: #f2e4e7; }
 .links-shell { min-height: 100svh; padding: 30px 6vw; color: #31292d; }
 .links-header { display: flex; align-items: center; justify-content: space-between; }
