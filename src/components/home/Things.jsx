@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { mix } from '../../utils/pampaSky'
 import { tap } from '../natal/useStage'
 
@@ -38,5 +39,19 @@ export function Radio({ ink, night }) {
     <rect x="7" y="-49" width="32" height="17" rx="4" fill={mix('#fff0c4', '#ffd98f', night)} {...l} /><path d="M12-38V-42M18-38V-44M24-38V-42M30-38V-44" stroke={c('#a87a62')} strokeWidth="1.600" /><path d="M21-34V-47" stroke={c('#c4596f')} strokeWidth="2.200" />
     <circle cx="14" cy="-18" r="6.500" fill={c('#fff3e4')} {...l} /><circle cx="32" cy="-18" r="6.500" fill={c('#fff3e4')} {...l} /><path d="M14-18L17-22M32-18L29-22" {...l} />
     {[[-30, 0], [4, 1], [34, 2]].map(([x, i]) => <g key={x} className="ho-note" style={{ animationDelay: `${i * 0.18}s` }}><path transform={`translate(${x} -74)`} d="M-3 6V-16L12-20V2" fill="none" stroke={mix('#a8566b', '#ffd7df', night)} strokeWidth="3.400" strokeLinejoin="round" /><g fill={mix('#a8566b', '#ffd7df', night)}><circle cx={x - 7} cy="-68" r="5" /><circle cx={x + 8} cy="-72" r="5" /></g></g>)}
+  </g>
+}
+
+// No modo de arrumar, qualquer elemento pode ser arrastado (ou movido pelas setas). O tamanho acompanha a distância.
+export function Handle({ item, label, onMove, onDrop, children }) {
+  const last = useRef(null), [w, h] = item.size
+  const at = event => { const svg = event.currentTarget.ownerSVGElement, point = new DOMPoint(event.clientX, event.clientY).matrixTransform(svg.getScreenCTM().inverse()); return [point.x, point.y] }
+  const end = () => { if (last.current) { last.current = null; onDrop() } }
+  const keys = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }
+  return <g className="ho-handle" role="button" tabIndex={0} aria-label={`Mover ${label}`}
+    onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); last.current = at(event) }}
+    onPointerMove={event => { if (!last.current) return; const next = at(event); onMove(next[0] - last.current[0], next[1] - last.current[1]); last.current = next }}
+    onPointerUp={end} onPointerCancel={end} onKeyDown={event => { const step = keys[event.key]; if (step) { event.preventDefault(); onMove(...step); onDrop() } }}>
+    <rect x={-w / 2 - 6} y={item.kind === 'ceu' ? -h / 2 - 6 : -h - 6} width={w + 12} height={h + 16} rx="14" />{children}
   </g>
 }

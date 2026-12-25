@@ -293,6 +293,7 @@ test('iniciais viram constelação', () => {
 
 import { TEMPLATES, cleanVale, guessTemplate } from '../src/data/voucherStyles.js'
 import { COSTUMES, cleanMessenger, costumeOf } from '../src/data/messenger.js'
+import { ITEMS, OCCASIONS, cleanScene, itemOf, occasionOf, setOccasion, toggleItem } from '../src/data/sceneItems.js'
 test('vales antigos ganham modelo pelo nome e valores inválidos viram o padrão', () => {
   assert.equal(guessTemplate('Vale filme'), 'cinema')
   assert.equal(guessTemplate('Vale ficar acordado a noite toda'), 'noite')
@@ -311,4 +312,20 @@ test('mensageiro: toda fantasia usa peças existentes e é reconhecida', () => {
   assert.equal(new Set(COSTUMES.map(item => item.key)).size, COSTUMES.length)
   for (const { key, look } of COSTUMES) { const clean = cleanMessenger(look); assert.equal(costumeOf(clean), key); assert.equal(costumeOf({ ...clean, person: 'gato', title: 'Oi' }), key) }
   assert.equal(costumeOf({ ...cleanMessenger(COSTUMES[0].look), item: 'pizza' }), null)
+})
+test('cena: elementos únicos, lugares válidos e sem amontoar', () => {
+  assert.ok(ITEMS.length >= 50); assert.equal(new Set(ITEMS.map(item => item.key)).size, ITEMS.length)
+  for (const { items } of OCCASIONS) for (const key of items) assert.ok(itemOf(key), key)
+  const base = cleanScene(undefined)
+  assert.deepEqual(base.radio.wide, [0.1, 800]); assert.ok(base.fogueira && base.cuia && base.tulipas && !base.arvore)
+  const full = cleanScene({ items: Object.fromEntries(ITEMS.map(item => [item.key, {}])) })
+  for (const item of ITEMS) if (item.kind !== 'tela') for (const layout of ['wide', 'narrow']) { const [x, y] = full[item.key][layout]; assert.ok(x > 0 && x < 1 && y >= 50 && y <= 895, item.key) }
+  assert.deepEqual(cleanScene({ items: { ...base, xis: {}, gato: { wide: [9, 9], narrow: 'x' } } }).gato.wide, [0.99, 600])
+})
+test('cena: ligar, tirar e trocar de ocasião não mexe no resto', () => {
+  const base = cleanScene(undefined), withDog = toggleItem(base, 'cachorro')
+  assert.deepEqual(withDog.fogueira, base.fogueira); assert.deepEqual(toggleItem(withDog, 'cachorro'), base)
+  const xmas = setOccasion(withDog, 'natal'); assert.equal(occasionOf(xmas), 'natal'); assert.deepEqual(xmas.cachorro, withDog.cachorro)
+  assert.equal(occasionOf(toggleItem(xmas, 'arvore')), null); assert.deepEqual(setOccasion(xmas, 'nenhuma'), withDog)
+  assert.ok(toggleItem(xmas, 'radio').radio)
 })

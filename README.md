@@ -41,7 +41,7 @@ Registros antigos (campos soltos como `showActivities`, `activities`…) são co
 
 ## Prévia da tela principal (admin)
 
-`/previa-inicio` mostra a cena dos pampas no lugar da página inicial, na hora real (`?hora=19.7` força outra; `?call=<id>` usa o mensageiro de um card guardado). A página `/` não muda. Caderno, radinho e mensageiro são os botões; o pinheirinho só aparece com o Natal ligado. O mensageiro de cada call fica no registro `mensageiro` de `planning_config`, separado das calls. Peças e fantasias em `src/data/messenger.js`, desenhos em `src/components/home/Messenger.jsx`.
+`/previa-inicio` mostra a cena dos pampas no lugar da página inicial, na hora real (`?hora=19.7` força outra; `?call=<id>` usa o mensageiro de um card guardado). A página `/` não muda. Caderno, radinho e mensageiro são os botões e estão sempre lá; os demais elementos (70, em `src/data/sceneItems.js`, desenhados em `src/components/home/SceneArt.jsx`) são ligados em Configurações → Início, um a um ou por ocasião, e arrastados em `?arrumar`. Ficam no registro `cena`, com posições separadas para telas largas e estreitas. A árvore só leva a `/natal` quando o Natal está ligado. O mensageiro de cada call fica no registro `mensageiro` de `planning_config`, separado das calls. Peças e fantasias em `src/data/messenger.js`, desenhos em `src/components/home/Messenger.jsx`.
 
 ## Natal (surpresa)
 

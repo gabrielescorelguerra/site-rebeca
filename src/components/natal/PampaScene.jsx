@@ -44,7 +44,7 @@ function Couple({ ink, night }) {
     <g transform="rotate(-4 36 -98)"><path d="M26-104H48V-90H26Z" fill={c('#f0c9b2')} {...l} /><path d="M9-132C6-124 9-116 14-118M66-132C70-124 66-116 61-118" fill={c('#f0c9b2')} {...l} /><path d="M10-134C10-158 22-169 38-169C54-169 66-158 65-134C66-116 56-102 38-102C20-102 9-116 10-134Z" fill={c('#7b5240')} {...l} /><path d="M28-168C26-176 34-178 40-170M40-150C48-146 46-134 37-135C30-136 31-146 38-145M20-150C16-142 16-130 20-122M58-146C60-138 59-128 55-121" fill="none" {...l} /><path d="M4-133L11-136M71-133L64-136" fill="none" stroke={night > 0.5 ? ink : '#4d3640'} strokeWidth="3" strokeLinecap="round" /></g>
   </g>
 }
-function Fire({ ink, night }) {
+export function Fire({ ink, night }) {
   const c = color => mix(color, '#2c2846', night * 0.35), l = { stroke: ink, strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }
   return <g>
     <circle cx="0" cy="-30" r="230" fill="url(#np-fire)" opacity={0.25 + night * 0.75} className="np-glow" />
@@ -56,7 +56,7 @@ function Fire({ ink, night }) {
     {[0, 1, 2, 3, 4, 5].map(i => <circle key={i} className="np-spark" style={{ animationDelay: `${i * -0.7}s`, '--dx': `${(i % 2 ? 1 : -1) * (8 + i * 5)}px` }} cx={i * 4 - 10} cy="-50" r="2" fill="#f8cf83" />)}
   </g>
 }
-function Cuia({ ink, night, letter, lifted }) {
+export function Cuia({ ink, night, letter, lifted }) {
   const c = color => mix(color, '#2c2846', night * 0.3), l = { stroke: ink, strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }
   return <g>
     <ellipse cx="0" cy="3" rx="62" ry="8" fill="#2b2027" opacity=".16" />
@@ -100,7 +100,7 @@ function useField(width, narrow, mode, refs, quiet, onTick) {
   }, [width, narrow, mode, refs, quiet, onTick])
 }
 
-export default function PampaScene({ config, skyMode, vales, popping, hasLetter, onLetter, onGift, decor = [], tree = true }) {
+export default function PampaScene({ config, skyMode, vales, popping, hasLetter, onLetter, onGift, decor = [], home = false, tulips = true, overlay }) {
   const { ref, width: w, narrow } = useStage()
   const backLayer = useRef(null), frontLayer = useRef(null)
   const layers = useMemo(() => [backLayer, frontLayer], [])
@@ -139,20 +139,21 @@ export default function PampaScene({ config, skyMode, vales, popping, hasLetter,
         {letters.lines.map((s, i) => <g key={i} style={{ '--at': `${i * 0.16}s` }} stroke={s.heart ? '#ffb3c4' : '#ffe9ee'} strokeLinecap="round">{[[6, 0.1], [1.2, 0.85]].map(([size, a]) => <line key={size} pathLength="1" x1={s.x1 * unit} y1={s.y1 * unit} x2={s.x2 * unit} y2={s.y2 * unit} strokeWidth={size} strokeOpacity={a} />)}</g>)}
         {letters.stars.map((s, i) => <g key={i} transform={`translate(${s.x * unit} ${s.y * unit})`}><g className="np-node" style={{ animationDelay: `${-i * 0.7}s` }}><circle r={s.big ? 15 : 8} fill="url(#np-halo)" /><path d={s.big ? 'M0-9.500Q.9-.9 9.500 0Q.9 .9 0 9.500Q-.9 .9-9.500 0Q-.9-.9 0-9.500Z' : 'M0-5Q.6-.6 5 0Q.6 .6 0 5Q-.6 .6-5 0Q-.6-.6 0-5Z'} fill={s.heart ? '#ffd3dd' : '#fff'} /></g></g>)}
       </g>}
-      {(narrow ? SMALL_TULIPS : TULIPS).map(([x, y], i) => <g key={i} transform={`translate(${x * w} ${y}) scale(${(narrow ? 0.17 : 0.2) + (y - 680) / 1800})`}><g className="np-tulip" style={{ animationDelay: `${x * 3.2}s` }} stroke={ink} strokeWidth="6" strokeLinejoin="round" strokeLinecap="round"><path d="M0 0V-121M0-39C-49-44-55-71-54-81C-20-81 0-59 0-39ZM0-22C49-27 53-54 52-64C21-63 0-42 0-22Z" fill={mix('#7d9c78', '#2a2958', night * 0.5)} /><path d="M0-121C-39-121-46-158-42-192C-28-188-16-177-9-165L0-202 9-165C16-177 28-188 42-192C46-158 39-121 0-121Z" fill={mix('#e5a5b6', '#4b3f7a', night * 0.36)} /><path d="M0-121C-17-137-15-152-9-165M0-121C17-137 15-152 9-165" fill="none" strokeWidth="4" opacity=".6" /></g></g>)}
+      {tulips && (narrow ? SMALL_TULIPS : TULIPS).map(([x, y], i) => <g key={i} transform={`translate(${x * w} ${y}) scale(${(narrow ? 0.17 : 0.2) + (y - 680) / 1800})`}><g className="np-tulip" style={{ animationDelay: `${x * 3.2}s` }} stroke={ink} strokeWidth="6" strokeLinejoin="round" strokeLinecap="round"><path d="M0 0V-121M0-39C-49-44-55-71-54-81C-20-81 0-59 0-39ZM0-22C49-27 53-54 52-64C21-63 0-42 0-22Z" fill={mix('#7d9c78', '#2a2958', night * 0.5)} /><path d="M0-121C-39-121-46-158-42-192C-28-188-16-177-9-165L0-202 9-165C16-177 28-188 42-192C46-158 39-121 0-121Z" fill={mix('#e5a5b6', '#4b3f7a', night * 0.36)} /><path d="M0-121C-17-137-15-152-9-165M0-121C17-137 15-152 9-165" fill="none" strokeWidth="4" opacity=".6" /></g></g>)}
       {cast.filter(item => item.spot[layout][1] < front).map(renderAnimal)}
       {decor.filter(item => item[layout][1] < front).map(renderDecor)}
-      {tree && <g transform={place(narrow ? [0.115, 806, 0.74] : [0.318, 786, 1.08])}><Tree ink={ink} night={night} /></g>}
+      {!home && <g transform={place(narrow ? [0.115, 806, 0.74] : [0.318, 786, 1.08])}><Tree ink={ink} night={night} /></g>}
       <g transform={place(narrow ? [0.42, 812, 0.78] : [0.432, 796, 1.05])}><Couple ink={ink} night={night} /></g>
-      <g transform={place(narrow ? [0.81, 786, 0.68] : [0.56, 778, 1])}><Fire ink={ink} night={night} /></g>
+      {!home && <g transform={place(narrow ? [0.81, 786, 0.68] : [0.56, 778, 1])}><Fire ink={ink} night={night} /></g>}
       {cast.filter(item => item.spot[layout][1] >= front).map(renderAnimal)}
-      <g transform={place(narrow ? [0.68, 868, 0.84] : [0.67, 854, 1.12])} className="np-tap" {...(hasLetter ? { ...tap(openLetter), 'aria-label': 'Levantar a cuia e abrir a cartinha' } : {})}>
+      {!home && <g transform={place(narrow ? [0.68, 868, 0.84] : [0.67, 854, 1.12])} className="np-tap" {...(hasLetter ? { ...tap(openLetter), 'aria-label': 'Levantar a cuia e abrir a cartinha' } : {})}>
         <Cuia ink={ink} night={night} letter={hasLetter} lifted={lifted} />
         {hasLetter && !lifted && <g className="np-glint" transform="translate(-40 -24)"><path d="M0-15Q1.500-1.500 15 0Q1.500 1.500 0 15Q-1.500 1.500-15 0Q-1.500-1.500 0-15Z" fill="#fff6d8" /></g>}
         <rect x="-64" y="-134" width="128" height="148" fill="transparent" />
-      </g>
+      </g>}
       {decor.filter(item => item[layout][1] >= front).map(renderDecor)}
       {night > 0.4 && <g opacity={(night - 0.4) * 1.6}>{Array.from({ length: 16 }, (_, i) => <g key={i} className="np-fly" style={{ animationDelay: `${-i * 1.3}s` }}><circle cx={((i * 0.177 + 0.06) % 1) * w} cy={610 + ((i * 67) % 230)} r="7" fill="#ffe7a1" opacity=".2" /><circle cx={((i * 0.177 + 0.06) % 1) * w} cy={610 + ((i * 67) % 230)} r="1.900" fill="#fff1bd" /></g>)}</g>}
+      {overlay?.({ ink, night, width: w })}
     </svg>
     <canvas ref={frontLayer} className="is-front" aria-hidden="true" />
   </div>
@@ -160,7 +161,7 @@ export default function PampaScene({ config, skyMode, vales, popping, hasLetter,
   // objetos da tela principal: cada um diz onde fica e se desenha com a luz da hora
   function renderDecor(item) {
     const [x, y, s] = item[layout]
-    return <g key={item.key} transform={`translate(${x * w} ${y})`}>{item.draw({ ink, night, scale: s, away: (1 - x) * w + 190 * s, narrow })}</g>
+    return <g key={item.key} transform={`translate(${x * w} ${y})`}>{item.draw({ ink, night, scale: s, layout, width: w, away: (1 - x) * w + 190 * s, narrow })}</g>
   }
   function renderAnimal({ vale, i, spot, extra }) {
     const [x0, y0, s] = spot[layout], tone = paletteOf(vale.tone), open = Boolean(vale.openedAt)

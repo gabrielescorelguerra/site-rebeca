@@ -75,7 +75,7 @@ Uma cena única em tela cheia, com o cabeçalho das outras páginas e só o tít
 
 ## Cena como tela principal (prévia)
 
-Os botões são objetos da cena: brilham e se mexem de leve, sem rótulos fixos; o nome aparece ao passar o mouse, focar ou tocar. Ao tocar, o objeto reage antes de a tela mudar (página vira, notas saem do rádio, mensageiro estende o envelope). O mensageiro é montado por peças independentes no mesmo traço da cena; cada peça nova precisa combinar com todas as outras.
+Os botões são objetos da cena: brilham e se mexem de leve, sem rótulos fixos; o nome aparece ao passar o mouse, focar ou tocar. Ao tocar, o objeto reage antes de a tela mudar (página vira, notas saem do rádio, mensageiro estende o envelope). O mensageiro é montado por peças independentes no mesmo traço da cena; cada peça nova precisa combinar com todas as outras. O convite é um movimento só: o envelope parte da mão do mensageiro, voa, abre, e a carta desliza de dentro e cresce. Elementos novos da cena seguem o mesmo traço (contorno em tinta, cores chapadas), têm movimento discreto e entram no catálogo com tamanho, para que o lugar automático evite sobreposição.
 
 ## Configurações
 Mesmo cabeçalho com pílula das outras páginas. Controles próprios em `components/settings/controls.jsx` (interruptor, escolha em pílula, cartão, cor ou modelo, botão que confirma no segundo toque); nada de seletor nativo. Tudo se salva sozinho, com o estado escrito ao lado. A cartinha é escrita direto no papel.

@@ -22,6 +22,10 @@ export function Choice({ label, options, value, onChange, look = 'pill', render 
     </button>)}
   </div>
 }
+// Galeria em que cada cartão liga e desliga sozinho. options: [{ key, label }]
+export function Toggles({ label, options, active, onToggle, render }) {
+  return <div className="st-choice is-grid" role="group" aria-label={label}>{options.map(option => <button key={option.key} type="button" role="checkbox" aria-checked={active(option.key)} aria-label={option.label} onClick={() => onToggle(option.key)}>{render(option)}<span>{option.label}</span></button>)}</div>
+}
 export function Field({ label, value, onChange, max, rows, placeholder, className = '' }) {
   const props = { value, maxLength: max, placeholder, onChange: event => onChange(event.target.value) }
   return <label className={`st-field ${className}`}><span>{label}</span>{rows ? <textarea rows={rows} {...props} /> : <input {...props} />}</label>
