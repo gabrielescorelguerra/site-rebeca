@@ -1,73 +1,22 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-
-// Botão "Natal": uma guirlanda de pinheiro com enfeites e neve em cima, desenhada na largura real do botão.
-const INK = '#4d3640', H = 60, PAD = 26
-const rand = seed => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
-
-// ponto e direção para fora ao longo da pílula, no sentido do relógio a partir do canto de cima à esquerda
-function rim(d, w) {
-  const r = H / 2, flat = w - H, arc = Math.PI * r, total = 2 * flat + 2 * arc
-  d = ((d % total) + total) % total
-  if (d < flat) return [r + d, 0, -Math.PI / 2]
-  if ((d -= flat) < arc) { const a = -Math.PI / 2 + d / r; return [w - r + Math.cos(a) * r, r + Math.sin(a) * r, a] }
-  if ((d -= arc) < flat) return [w - r - d, H, Math.PI / 2]
-  const a = Math.PI / 2 + (d - flat) / r
-  return [r + Math.cos(a) * r, r + Math.sin(a) * r, a]
-}
-// raminho: haste com agulhas dos dois lados
-function sprig(x, y, angle, size, next) {
-  const dx = Math.cos(angle), dy = Math.sin(angle), p = n => n.toFixed(1)
-  let path = `M${p(x)} ${p(y)}L${p(x + dx * size)} ${p(y + dy * size)}`
-  for (let k = 0.12; k < 1; k += 0.15) for (const side of [-1, 1]) {
-    const a = angle + side * (0.72 + next() * 0.2), len = size * (0.52 - k * 0.26), sx = x + dx * size * k, sy = y + dy * size * k
-    path += `M${p(sx)} ${p(sy)}L${p(sx + Math.cos(a) * len)} ${p(sy + Math.sin(a) * len)}`
-  }
-  return path
-}
-function build(w) {
-  const next = rand(41), total = 2 * (w - H) + Math.PI * H, layers = [[], [], []]
-  const count = Math.round(total / 13)
-  layers.forEach((layer, j) => { for (let i = 0; i < count; i++) {
-    const [x, y, out] = rim((i + j / 3 + next() * 0.4) * (total / count), w), inset = 5 + j * 4
-    // os ramos correm deitados, todos para o mesmo lado, abrindo um pouco para fora
-    layer.push(sprig(x - Math.cos(out) * inset, y - Math.sin(out) * inset, out + 0.85 + (next() - 0.5) * 0.7, 18 - j * 2 + next() * 5, next))
-  } })
-  // neve: um acúmulo contínuo que acompanha a curva de cima, some nas pontas e escorre em gotas arredondadas
-  const r = H / 2, left = 7, right = w - 7, phase = next() * 6, up = [], down = [], shade = []
-  const edge = x => { const k = x < r ? r - x : x > w - r ? x - (w - r) : 0; return r - Math.sqrt(Math.max(0, r * r - k * k)) }
-  for (let x = left; x <= right; x += 2) {
-    const fade = Math.min(1, (x - left) / 26, (right - x) / 26) ** 0.6, y = edge(x)
-    const lift = (9 + 2.4 * Math.sin(x / 17 + phase) + 1.6 * Math.sin(x / 7.3)) * fade, drip = (4 + 8 * Math.abs(Math.sin(x / 15 + phase * 2)) ** 1.5 * (0.65 + 0.35 * Math.sin(x / 31))) * fade
-    up.push(`${x} ${(y - lift).toFixed(1)}`); down.unshift(`${x} ${(y + drip).toFixed(1)}`); shade.unshift(`${x} ${(y + drip - 3.4 * fade).toFixed(1)}`)
-  }
-  const snow = `M${up.join('L')}L${down.join('L')}Z`, light = `M${up.join('L')}L${shade.join('L')}Z`
-  // enfeites pendurados na borda de baixo e nas pontas
-  const bottom = Math.max(4, Math.round((w - 90) / 46)), balls = Array.from({ length: bottom }, (_, i) => ({ x: 56 + (i * (w - 104)) / (bottom - 1), y: H + (i % 2 ? 1 : 6), r: i % 2 ? 5 : 6.5, fill: ['#cf7488', '#ecc67d', '#a8566b'][i % 3] }))
-  const lights = Array.from({ length: bottom - 1 }, (_, i) => ({ x: 56 + ((i + 0.5) * (w - 104)) / (bottom - 1), y: H - 5 }))
-  return { layers: layers.map(layer => layer.join('')), snow, light, balls, lights }
-}
+// Botão "Natal": um arranjo solto de folhas com neve em cima, no mesmo traço da cena.
+const l = { stroke: '#4d3640', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' }
+// folhas: [x, y, ângulo, tamanho]; as de trás são mais escuras
+const BACK = [[70, 66, 196, 1.05], [84, 52, 222, 1], [122, 46, 248, 0.92], [160, 44, 272, 0.9], [200, 46, 294, 0.92], [236, 52, 318, 1], [250, 66, -16, 1.05], [92, 84, 146, 1], [136, 88, 112, 0.86], [184, 88, 68, 0.86], [228, 84, 34, 1]]
+const FRONT = [[72, 74, 172, 1.16], [92, 60, 206, 1], [228, 60, -26, 1], [248, 74, 8, 1.16], [112, 86, 130, 0.88], [160, 90, 92, 0.78], [208, 86, 50, 0.88]]
+const Leaf = ({ at: [x, y, angle, size], fill }) => <g transform={`translate(${x} ${y}) rotate(${angle}) scale(${size})`}>
+  <path d="M-14 0C-8-13 4-16 13-13Q17-15 20-11Q30-12 35-7Q43-6 52 0Q43 6 35 7Q30 12 20 11Q17 15 13 13C4 16-8 13-14 0Z" fill={fill} {...l} strokeWidth={2.2 / size} /><path d="M4 0H40M17 0L23-5M17 0L23 5M28 0L33-3.500M28 0L33 3.500" {...l} strokeWidth="1.500" opacity=".45" />
+</g>
 
 export default function GarlandButton({ children, ...props }) {
-  const node = useRef(null)
-  const [w, setW] = useState(0)
-  useLayoutEffect(() => {
-    const read = () => setW(Math.round(node.current.offsetWidth)), watch = new ResizeObserver(read)
-    read(); watch.observe(node.current)
-    return () => watch.disconnect()
-  }, [])
-  const art = w > 120 ? build(w) : null
-  return <button ref={node} type="button" className="garland-button" {...props}>
-    {art && <svg aria-hidden="true" width={w + PAD * 2} height={H + PAD * 2} viewBox={`${-PAD} ${-PAD} ${w + PAD * 2} ${H + PAD * 2}`} fill="none" strokeLinecap="round" strokeLinejoin="round">
-      <path d={art.layers[0]} stroke="#2c4a3d" strokeWidth="3.2" />
-      <rect x="5" y="5" width={w - 10} height={H - 10} rx={(H - 10) / 2} fill="#365a49" />
-      <path d={art.layers[1]} stroke="#4c7762" strokeWidth="2" /><path d={art.layers[2]} stroke="#86ae95" strokeWidth="1.15" />
-      <g className="garland-lights">{art.lights.map(l => <g key={l.x}><circle cx={l.x} cy={l.y} r="8" fill="#ffdf94" opacity=".35" /><circle cx={l.x} cy={l.y} r="2.6" fill="#fff0c4" /></g>)}</g>
-      {art.balls.map(b => <g key={b.x}><path d={`M${b.x} ${b.y - b.r}v-4`} stroke={INK} strokeWidth="1.4" /><circle cx={b.x} cy={b.y} r={b.r} fill={b.fill} stroke={INK} strokeWidth="1.5" /><path d={`M${b.x - b.r * 0.45} ${b.y - b.r * 0.1}q0 ${-b.r * 0.4} ${b.r * 0.4} ${-b.r * 0.45}`} stroke="#fff" strokeWidth="1.5" opacity=".8" /></g>)}
-      <path d={art.snow} fill="#dbe3ef" stroke={INK} strokeWidth="1.5" /><path d={art.light} fill="#fffefc" />
-      <g className="garland-bow" transform="translate(27 45)" stroke={INK} strokeWidth="1.5">
-        <path d="M-2 2L-11 21L-3 18L1 24L4 4ZM3 2L13 19L6 18L3 24L0 4Z" fill="#a8566b" /><path d="M0 0C-7-13-23-14-22-2C-21 9-8 8 0 0ZM0 0C7-13 23-14 22-2C21 9 8 8 0 0Z" fill="#cf7488" /><path d="M-5-2Q-12-6-17-3M5-2Q12-6 17-3" fill="none" opacity=".5" /><rect x="-5" y="-5.500" width="10" height="10.500" rx="4" fill="#dc8d9e" />
-      </g>
-    </svg>}
-    <span className="garland-label">{children}<i aria-hidden="true">↗</i></span>
+  return <button type="button" className="garland-button" {...props}>
+    <svg aria-hidden="true" viewBox="0 0 320 140" fill="none">
+      {BACK.map(at => <Leaf key={at.join()} at={at} fill="#4f7a65" />)}
+      {FRONT.map(at => <Leaf key={at.join()} at={at} fill="#6a9279" />)}
+      <path d="M78 74C78 56 112 46 160 46S242 56 242 74S208 100 160 100S78 92 78 74Z" fill="#5d8069" {...l} />
+      <path d="M70 55C66 44 80 36 90 38C94 27 110 24 119 30C127 18 148 16 157 25C168 16 187 19 193 29C203 23 219 27 222 37C236 34 252 43 249 55C247 64 237 63 232 57C226 52 219 53 215 59C210 66 201 65 197 58C192 51 184 51 179 56C173 62 164 61 160 54C155 48 146 48 141 55C137 64 126 66 121 58C116 51 108 52 103 58C98 64 90 62 86 57C81 62 72 63 70 55Z" fill="#fffdfb" {...l} />
+      <path d="M95 42Q104 33 114 36M129 30Q139 24 149 29" stroke="#d9e2ee" strokeWidth="3" strokeLinecap="round" />
+      {[[88, 95, 8.5, '#c4596f'], [104, 102, 7.5, '#e9bd68'], [236, 95, 8.5, '#c4596f'], [221, 103, 7, '#d98a9b']].map(([x, y, r, fill]) => <g key={x}><circle cx={x} cy={y} r={r} fill={fill} {...l} /><circle cx={x - r * 0.33} cy={y - r * 0.35} r={r * 0.24} fill="#fff" opacity=".8" /></g>)}
+    </svg>
+    <span>{children}</span>
   </button>
 }
