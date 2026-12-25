@@ -70,7 +70,7 @@ Quem está logado (fora do modo de teste) vê o cursor das outras pessoas na mes
 ## Natal
 Uma cena única em tela cheia, com o cabeçalho das outras páginas e só o título em Georgia: sem tela de abertura, instruções ou barras. A home se dissolve e a cena surge no lugar. Desenho em SVG no traço da tulipa da home; a cena tem 900 de altura e a largura da tela (`useStage`), nada é cortado, só reposicionado (`wide` e `narrow`).
 - Céu, sol, nuvens, coxilhas e capim em canvas, quadro a quadro (`utils/pampaField.js`); cores em curva contínua (`utils/pampaSky.js`). Fogo de chão, o casal num pala só, pinheirinho, cuia com a cartinha embaixo e tulipas. Cavalos, ovelhas e gatinhos chegam andando, um por vale. As iniciais se desenham como constelação quando anoitece. Contornos sempre escuros.
-- O botão da home é um arranjo de folhas nevado, em desenho simples de cor chapada e contorno, sem formato de pílula (`GarlandButton.jsx`).
+- O botão da home é uma moita de folhas com contorno de nuvem e neve em cima, em desenho simples de cor chapada e contorno, sem formato de pílula (`GarlandButton.jsx`).
 - Vales: 12 modelos ilustrados, 8 cores, 4 letras e 2 formatos. A prévia, a tela e a imagem baixada usam o mesmo cálculo (`utils/voucherLayout.js`).
 
 ## Configurações
