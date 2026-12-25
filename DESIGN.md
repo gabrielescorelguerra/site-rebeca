@@ -73,5 +73,9 @@ Uma cena única em tela cheia, com o cabeçalho das outras páginas e só o tít
 - O botão da home é uma moita de folhas com contorno de nuvem e neve em cima, em desenho simples de cor chapada e contorno, sem formato de pílula (`GarlandButton.jsx`).
 - Vales: 12 modelos ilustrados, 8 cores, 4 letras e 2 formatos. A prévia, a tela e a imagem baixada usam o mesmo cálculo (`utils/voucherLayout.js`).
 
+## Cena como tela principal (prévia)
+
+Os botões são objetos da cena: brilham e se mexem de leve, sem rótulos fixos; o nome aparece ao passar o mouse, focar ou tocar. Ao tocar, o objeto reage antes de a tela mudar (página vira, notas saem do rádio, mensageiro estende o envelope). O mensageiro é montado por peças independentes no mesmo traço da cena; cada peça nova precisa combinar com todas as outras.
+
 ## Configurações
 Mesmo cabeçalho com pílula das outras páginas. Controles próprios em `components/settings/controls.jsx` (interruptor, escolha em pílula, cartão, cor ou modelo, botão que confirma no segundo toque); nada de seletor nativo. Tudo se salva sozinho, com o estado escrito ao lado. A cartinha é escrita direto no papel.

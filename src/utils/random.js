@@ -23,3 +23,9 @@ export function randomAffectionateName() {
 export function randomAffectionatePhrase() {
   return pickFresh('rebeca-last-phrase', ['te amo!', 'estou cheio de saudades!', 'você é muito bonita', 'você é minha pessoa preferida'])
 }
+
+export function greeting(hour) {
+  if (hour >= 5 && hour < 12) return 'Bom dia'
+  if (hour >= 12 && hour < 18) return 'Boa tarde'
+  return 'Boa noite'
+}

@@ -14,7 +14,7 @@ const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').match
 // Pinheirinho enfeitado ao lado do casal: camadas de galhos, festão, enfeites e luzinhas.
 const tier = (top, bottom, half) => { let d = `M0 ${top}C${-half * 0.16} ${top + (bottom - top) * 0.5} ${-half * 0.55} ${bottom - 14} ${-half} ${bottom}`; const n = 5, step = (half * 2) / n; for (let i = 0; i < n; i++) d += `q${step * 0.5} ${i === 2 ? 17 : 13} ${step} 0`; return `${d}C${half * 0.55} ${bottom - 14} ${half * 0.16} ${top + (bottom - top) * 0.5} 0 ${top}Z` }
 const LIGHTS = [[-52, -48], [-25, -40], [6, -38], [36, -42], [57, -50], [-38, -93], [-11, -87], [20, -88], [42, -96], [-25, -134], [3, -129], [27, -136], [-12, -172], [12, -174]]
-function Tree({ ink, night }) {
+export function Tree({ ink, night }) {
   const c = color => mix(color, '#2a2958', night * 0.4), l = { stroke: ink, strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }
   return <g>
     <ellipse cx="0" cy="3" rx="66" ry="8" fill="#1b1730" opacity=".2" />
@@ -100,7 +100,7 @@ function useField(width, narrow, mode, refs, quiet, onTick) {
   }, [width, narrow, mode, refs, quiet, onTick])
 }
 
-export default function PampaScene({ config, skyMode, vales, popping, hasLetter, onLetter, onGift }) {
+export default function PampaScene({ config, skyMode, vales, popping, hasLetter, onLetter, onGift, decor = [], tree = true }) {
   const { ref, width: w, narrow } = useStage()
   const backLayer = useRef(null), frontLayer = useRef(null)
   const layers = useMemo(() => [backLayer, frontLayer], [])
@@ -141,7 +141,8 @@ export default function PampaScene({ config, skyMode, vales, popping, hasLetter,
       </g>}
       {(narrow ? SMALL_TULIPS : TULIPS).map(([x, y], i) => <g key={i} transform={`translate(${x * w} ${y}) scale(${(narrow ? 0.17 : 0.2) + (y - 680) / 1800})`}><g className="np-tulip" style={{ animationDelay: `${x * 3.2}s` }} stroke={ink} strokeWidth="6" strokeLinejoin="round" strokeLinecap="round"><path d="M0 0V-121M0-39C-49-44-55-71-54-81C-20-81 0-59 0-39ZM0-22C49-27 53-54 52-64C21-63 0-42 0-22Z" fill={mix('#7d9c78', '#2a2958', night * 0.5)} /><path d="M0-121C-39-121-46-158-42-192C-28-188-16-177-9-165L0-202 9-165C16-177 28-188 42-192C46-158 39-121 0-121Z" fill={mix('#e5a5b6', '#4b3f7a', night * 0.36)} /><path d="M0-121C-17-137-15-152-9-165M0-121C17-137 15-152 9-165" fill="none" strokeWidth="4" opacity=".6" /></g></g>)}
       {cast.filter(item => item.spot[layout][1] < front).map(renderAnimal)}
-      <g transform={place(narrow ? [0.115, 806, 0.74] : [0.318, 786, 1.08])}><Tree ink={ink} night={night} /></g>
+      {decor.filter(item => item[layout][1] < front).map(renderDecor)}
+      {tree && <g transform={place(narrow ? [0.115, 806, 0.74] : [0.318, 786, 1.08])}><Tree ink={ink} night={night} /></g>}
       <g transform={place(narrow ? [0.42, 812, 0.78] : [0.432, 796, 1.05])}><Couple ink={ink} night={night} /></g>
       <g transform={place(narrow ? [0.81, 786, 0.68] : [0.56, 778, 1])}><Fire ink={ink} night={night} /></g>
       {cast.filter(item => item.spot[layout][1] >= front).map(renderAnimal)}
@@ -150,11 +151,17 @@ export default function PampaScene({ config, skyMode, vales, popping, hasLetter,
         {hasLetter && !lifted && <g className="np-glint" transform="translate(-40 -24)"><path d="M0-15Q1.500-1.500 15 0Q1.500 1.500 0 15Q-1.500 1.500-15 0Q-1.500-1.500 0-15Z" fill="#fff6d8" /></g>}
         <rect x="-64" y="-134" width="128" height="148" fill="transparent" />
       </g>
+      {decor.filter(item => item[layout][1] >= front).map(renderDecor)}
       {night > 0.4 && <g opacity={(night - 0.4) * 1.6}>{Array.from({ length: 16 }, (_, i) => <g key={i} className="np-fly" style={{ animationDelay: `${-i * 1.3}s` }}><circle cx={((i * 0.177 + 0.06) % 1) * w} cy={610 + ((i * 67) % 230)} r="7" fill="#ffe7a1" opacity=".2" /><circle cx={((i * 0.177 + 0.06) % 1) * w} cy={610 + ((i * 67) % 230)} r="1.900" fill="#fff1bd" /></g>)}</g>}
     </svg>
     <canvas ref={frontLayer} className="is-front" aria-hidden="true" />
   </div>
 
+  // objetos da tela principal: cada um diz onde fica e se desenha com a luz da hora
+  function renderDecor(item) {
+    const [x, y, s] = item[layout]
+    return <g key={item.key} transform={`translate(${x * w} ${y})`}>{item.draw({ ink, night, scale: s, away: (1 - x) * w + 190 * s, narrow })}</g>
+  }
   function renderAnimal({ vale, i, spot, extra }) {
     const [x0, y0, s] = spot[layout], tone = paletteOf(vale.tone), open = Boolean(vale.openedAt)
     const x = Math.min(0.95, x0 + extra * 0.06), y = Math.min(890, y0 + extra * 14)

@@ -37,7 +37,11 @@ Registros antigos (campos soltos como `showActivities`, `activities`…) são co
 
 ## Configurações (admin)
 
-`/configuracoes` tem as abas **Geral** (o que aparece para ela: caderno e cursores; registro `site` de `planning_config`) e **Natal** (`?aba=natal`: cena, cartinha e presentes). Tudo se salva sozinho.
+`/configuracoes` tem as abas **Geral** (o que aparece para ela: caderno e cursores; registro `site` de `planning_config`), **Início** (`?aba=inicio`: prévia da cena dos pampas como tela principal e o mensageiro) e **Natal** (`?aba=natal`: cena, cartinha e presentes). Tudo se salva sozinho.
+
+## Prévia da tela principal (admin)
+
+`/previa-inicio` mostra a cena dos pampas no lugar da página inicial, na hora real (`?hora=19.7` força outra; `?call=<id>` usa o mensageiro de um card guardado). A página `/` não muda. Caderno, radinho e mensageiro são os botões; o pinheirinho só aparece com o Natal ligado. O mensageiro de cada call fica no registro `mensageiro` de `planning_config`, separado das calls. Peças e fantasias em `src/data/messenger.js`, desenhos em `src/components/home/Messenger.jsx`.
 
 ## Natal (surpresa)
 

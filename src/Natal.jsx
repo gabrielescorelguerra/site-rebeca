@@ -1,34 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Heart, LogOut, X } from 'lucide-react'
+import { ArrowLeft, Heart, LogOut } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { logout, useAccess } from './lib/access'
 import { DEFAULT_CONFIG, claimVale, listVales, loadNatalConfig, openVale } from './data/natal'
 import { milonga } from './utils/milonga'
 import { downloadBlob, fileName, voucherBlob } from './utils/voucherImage'
+import Envelope from './components/natal/Envelope'
+import Modal from './components/natal/Modal'
+import { reduceMotion } from './utils/motion'
 import PampaScene from './components/natal/PampaScene'
 import VoucherCard from './components/natal/VoucherCard'
 import './styles/natal.css'
 
-const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 const wait = ms => new Promise(resolve => window.setTimeout(resolve, reduceMotion() ? 0 : ms))
-
-// Janela sobre a cena: fecha com Esc, tocando fora ou no ×, e devolve o foco a quem abriu.
-function Modal({ label, onClose, children }) {
-  const box = useRef(null)
-  const [leaving, setLeaving] = useState(false)
-  const close = useCallback(() => { setLeaving(true); window.setTimeout(onClose, reduceMotion() ? 0 : 320) }, [onClose])
-  useEffect(() => {
-    const before = document.activeElement
-    box.current?.focus()
-    const onKey = event => { if (event.key === 'Escape') close() }
-    window.addEventListener('keydown', onKey)
-    return () => { window.removeEventListener('keydown', onKey); before?.focus?.() }
-  }, [close])
-  return <div className={`nt-modal ${leaving ? 'is-leaving' : ''}`} onClick={close}>
-    <button type="button" className="nt-close" aria-label="Fechar" onClick={close}><X size={20} aria-hidden="true" /></button>
-    <div ref={box} className="nt-modal-box" role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} onClick={event => event.stopPropagation()}>{children}</div>
-  </div>
-}
 
 // O envelope abre, a carta sobe e vira a folha para ler.
 function Letter({ letter, onClose }) {
@@ -39,7 +23,7 @@ function Letter({ letter, onClose }) {
       {letter.title && <h2>{letter.title}</h2>}
       <p className="nt-paper-body">{letter.body}</p>
       {letter.signature && <p className="nt-paper-sign">{letter.signature}</p>}
-    </article> : <div className="nt-envelope" aria-hidden="true"><span className="nt-env-back" /><span className="nt-env-paper">{letter.title}</span><svg className="nt-env-front" viewBox="0 0 300 200"><path d="M2 2L150 112 298 2V192Q298 198 292 198H8Q2 198 2 192Z" fill="#fff8ee" stroke="#6d4a55" strokeWidth="2" /><path d="M4 196L122 91M296 196L178 91" stroke="#6d4a55" strokeWidth="1.6" /></svg><svg className="nt-env-flap" viewBox="0 0 300 120"><path d="M2 2H298L158 110Q150 116 142 110Z" fill="#f6e3dc" stroke="#6d4a55" strokeWidth="2" strokeLinejoin="round" /></svg><svg className="nt-env-seal" viewBox="0 0 44 44"><path d="M22 2C27 1 31 5 35 7S42 13 42 19 43 28 39 33 32 41 26 41 15 43 10 39 2 32 2 26 1 15 5 10 16 3 22 2Z" fill="#b9657c" stroke="#6d4a55" strokeWidth="1.6" /><path d="M22 33C10 25 11 15 17 15 20 15 21 17 22 19 23 17 24 15 27 15 33 15 34 25 22 33Z" fill="#f6d3d8" /></svg></div>}
+    </article> : <Envelope title={letter.title} />}
   </Modal>
 }
 

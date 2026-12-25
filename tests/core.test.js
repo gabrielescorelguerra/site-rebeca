@@ -292,6 +292,7 @@ test('iniciais viram constelação', () => {
 })
 
 import { TEMPLATES, cleanVale, guessTemplate } from '../src/data/voucherStyles.js'
+import { COSTUMES, cleanMessenger, costumeOf } from '../src/data/messenger.js'
 test('vales antigos ganham modelo pelo nome e valores inválidos viram o padrão', () => {
   assert.equal(guessTemplate('Vale filme'), 'cinema')
   assert.equal(guessTemplate('Vale ficar acordado a noite toda'), 'noite')
@@ -299,4 +300,15 @@ test('vales antigos ganham modelo pelo nome e valores inválidos viram o padrão
   const vale = cleanVale({ title: 'Vale massagem', tone: 'rosa', format: 'xx', font: null })
   assert.deepEqual([vale.template, vale.tone, vale.format, vale.to], ['carinho', 'lavanda', 'ingresso', 'Rebeca'])
   assert.equal(new Set(TEMPLATES.map(item => item.key)).size, 12)
+})
+
+test('mensageiro: valores desconhecidos voltam ao padrão e textos são limitados', () => {
+  const look = cleanMessenger({ hat: 'x', person: 'ela', title: 'a'.repeat(90), text: null, extra: 1 })
+  assert.equal(look.hat, 'gaucho'); assert.equal(look.person, 'ela'); assert.equal(look.title.length, 60); assert.equal(look.text, ''); assert.equal('extra' in look, false)
+  assert.deepEqual(cleanMessenger(undefined), cleanMessenger({}))
+})
+test('mensageiro: toda fantasia usa peças existentes e é reconhecida', () => {
+  assert.equal(new Set(COSTUMES.map(item => item.key)).size, COSTUMES.length)
+  for (const { key, look } of COSTUMES) { const clean = cleanMessenger(look); assert.equal(costumeOf(clean), key); assert.equal(costumeOf({ ...clean, person: 'gato', title: 'Oi' }), key) }
+  assert.equal(costumeOf({ ...cleanMessenger(COSTUMES[0].look), item: 'pizza' }), null)
 })

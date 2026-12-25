@@ -33,4 +33,4 @@ export const SKIES = [
   { key: 'real', label: 'Hora real', hint: 'Segue o relógio dela' },
 ]
 const evening = seconds => { const p = Math.min(1, Math.max(0, (seconds - 3) / 58)); return 19.15 + 2.75 * p * p * (3 - 2 * p) * 0.55 + 2.75 * p * 0.45 }
-export const hourFor = (mode, seconds, date = new Date()) => (mode === 'noite' ? 22.5 : mode === 'real' ? date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600 : evening(seconds))
+export const hourFor = (mode, seconds, date = new Date()) => (typeof mode === 'number' ? mode : mode === 'noite' ? 22.5 : mode === 'real' ? date.getHours() + date.getMinutes() / 60 + date.getSeconds() / 3600 : evening(seconds))

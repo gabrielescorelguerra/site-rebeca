@@ -55,7 +55,7 @@ const ART = {
     <path d="M27-41C34-35 50-34 58-41" fill="none" stroke={ink} strokeWidth="6" strokeLinecap="round" /><path d="M27-41C34-35 50-34 58-41" fill="none" stroke={tone} strokeWidth="3.600" strokeLinecap="round" /><circle cx="43" cy="-34" r="3.600" fill={c('#e9bd68')} {...l} />
   </> },
 }
-export default function Animal({ kind, coat, cloth, ribbon, ink, night, open }) {
+export default function Animal({ kind, coat, cloth, ribbon, ink, night, open, bare }) {
   const art = ART[kind], [x, y, s] = art.parcel
   const c = color => mix(color, '#2a2958', night * 0.44)
   const line = { stroke: ink, strokeWidth: 1.7, strokeLinecap: 'round', strokeLinejoin: 'round' }
@@ -63,7 +63,7 @@ export default function Animal({ kind, coat, cloth, ribbon, ink, night, open }) 
     <ellipse cx="0" cy="2" rx={art.w * 0.4} ry="6" fill="#1b1730" opacity=".2" />
     <g className="np-body">
       {art.draw(c, line, COATS[coat], c(cloth), ink)}
-      <Parcel x={x} y={y} s={s} cloth={c(cloth)} ribbon={c(ribbon)} line={line} gone={open} />
+      {!bare && <Parcel x={x} y={y} s={s} cloth={c(cloth)} ribbon={c(ribbon)} line={line} gone={open} />}
     </g>
     <rect x={-art.w / 2} y={-art.h - 16} width={art.w} height={art.h + 30} fill="transparent" />
   </g>

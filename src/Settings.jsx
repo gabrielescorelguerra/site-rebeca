@@ -5,12 +5,13 @@ import { startUserTest, useAccess } from './lib/access'
 import { loadSite, saveSite } from './data/siteConfig'
 import SectionSwitch from './components/SectionSwitch'
 import { Switch } from './components/settings/controls'
+import HomeSettings from './components/settings/HomeSettings'
 import NatalSettings from './components/settings/NatalSettings'
 import Status from './components/settings/Status'
 import { useAutosave } from './components/settings/useAutosave'
 import './styles/settings.css'
 
-const TABS = [{ key: 'geral', label: 'Geral' }, { key: 'natal', label: 'Natal' }]
+const TABS = [{ key: 'geral', label: 'Geral' }, { key: 'inicio', label: 'Início' }, { key: 'natal', label: 'Natal' }]
 
 function General() {
   const navigate = useNavigate()
@@ -40,15 +41,15 @@ export default function Settings() {
   const { admin } = useAccess()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const tab = params.get('aba') === 'natal' ? 'natal' : 'geral'
+  const tab = TABS.some(item => item.key === params.get('aba')) ? params.get('aba') : 'geral'
   useEffect(() => { if (!admin) navigate('/', { replace: true }) }, [admin, navigate])
   if (!admin) return null
   return <main className="site-shell links-shell st-shell">
     <header className="links-header has-switch">
       <Link className="text-button" to="/" viewTransition><ArrowLeft size={16} />Voltar</Link>
-      <SectionSwitch options={TABS} value={tab} onChange={key => setParams(key === 'natal' ? { aba: 'natal' } : {}, { replace: true })} label="Configurações" />
+      <SectionSwitch options={TABS} value={tab} onChange={key => setParams(key === 'geral' ? {} : { aba: key }, { replace: true })} label="Configurações" />
       <span>rebeca <Heart size={16} fill="currentColor" aria-hidden="true" /></span>
     </header>
-    <div className="st-body"><h1>{tab === 'natal' ? 'Natal' : 'Configurações'}<span aria-hidden="true">.</span></h1>{tab === 'natal' ? <NatalSettings /> : <General />}</div>
+    <div className="st-body"><h1>{tab === 'geral' ? 'Configurações' : TABS.find(item => item.key === tab).label}<span aria-hidden="true">.</span></h1>{tab === 'natal' ? <NatalSettings /> : tab === 'inicio' ? <HomeSettings /> : <General />}</div>
   </main>
 }

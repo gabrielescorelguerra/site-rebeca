@@ -1,17 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Heart } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { randomAffectionateName, randomAffectionatePhrase } from './utils/random'
+import { greeting, randomAffectionateName, randomAffectionatePhrase } from './utils/random'
 import { useAccess, logout } from './lib/access'
 import { loadNatalConfig } from './data/natal'
 import GarlandButton from './components/natal/GarlandButton'
 import { milonga } from './utils/milonga'
-
-function getGreeting(hour) {
-  if (hour >= 5 && hour < 12) return 'Bom dia'
-  if (hour >= 12 && hour < 18) return 'Boa tarde'
-  return 'Boa noite'
-}
 
 function App() {
   const [isOpening, setIsOpening] = useState(false)
@@ -29,7 +23,7 @@ function App() {
     const now = new Date()
     const name = randomAffectionateName()
 
-    return `${getGreeting(now.getHours())}, ${name}`
+    return `${greeting(now.getHours())}, ${name}`
   }, [])
 
   const subtitle = useMemo(() => {
