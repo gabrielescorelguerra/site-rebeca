@@ -1,10 +1,10 @@
 // Botão "Natal": um arranjo solto de folhas com neve em cima, no mesmo traço da cena.
 const l = { stroke: '#4d3640', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' }
 // folhas: [x, y, ângulo, tamanho]; as de trás são mais escuras
-const BACK = [[70, 66, 196, 1.05], [84, 52, 222, 1], [122, 46, 248, 0.92], [160, 44, 272, 0.9], [200, 46, 294, 0.92], [236, 52, 318, 1], [250, 66, -16, 1.05], [92, 84, 146, 1], [136, 88, 112, 0.86], [184, 88, 68, 0.86], [228, 84, 34, 1]]
-const FRONT = [[72, 74, 172, 1.16], [92, 60, 206, 1], [228, 60, -26, 1], [248, 74, 8, 1.16], [112, 86, 130, 0.88], [160, 90, 92, 0.78], [208, 86, 50, 0.88]]
+const BACK = [[84, 62, 200, 1], [104, 52, 232, 0.95], [140, 46, 258, 0.9], [180, 46, 282, 0.9], [216, 52, 308, 0.95], [236, 62, -20, 1], [108, 86, 138, 0.95], [142, 90, 104, 0.85], [178, 90, 76, 0.85], [212, 86, 42, 0.95]]
+const FRONT = [[84, 76, 172, 1.12], [236, 76, 8, 1.12]]
 const Leaf = ({ at: [x, y, angle, size], fill }) => <g transform={`translate(${x} ${y}) rotate(${angle}) scale(${size})`}>
-  <path d="M-14 0C-8-13 4-16 13-13Q17-15 20-11Q30-12 35-7Q43-6 52 0Q43 6 35 7Q30 12 20 11Q17 15 13 13C4 16-8 13-14 0Z" fill={fill} {...l} strokeWidth={2.2 / size} /><path d="M4 0H40M17 0L23-5M17 0L23 5M28 0L33-3.500M28 0L33 3.500" {...l} strokeWidth="1.500" opacity=".45" />
+  <path d="M-14 0C-10-15 6-20 22-19C37-18 47-11 47 0C47 11 37 18 22 19C6 20-10 15-14 0Z" fill={fill} {...l} strokeWidth={2.2 / size} /><path d="M10 0H34" {...l} strokeWidth="1.800" opacity=".35" />
 </g>
 
 export default function GarlandButton({ children, ...props }) {
