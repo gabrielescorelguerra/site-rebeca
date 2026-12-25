@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { randomAffectionateName, randomAffectionatePhrase } from './utils/random'
 import { useAccess, logout } from './lib/access'
 import { loadNatalConfig } from './data/natal'
+import { milonga } from './utils/milonga'
 
 function getGreeting(hour) {
   if (hour >= 5 && hour < 12) return 'Bom dia'
@@ -20,7 +21,7 @@ function App() {
   useEffect(() => {
     if (!isAuthenticated) return undefined
     let alive = true
-    loadNatalConfig().then(config => { if (alive) setNatalOn(config.enabled) }).catch(err => console.error(err))
+    loadNatalConfig().then(config => { if (alive) { setNatalOn(config.enabled); if (config.enabled) milonga.load() } }).catch(err => console.error(err))
     return () => { alive = false }
   }, [isAuthenticated])
   const mainMessage = useMemo(() => {
@@ -44,10 +45,18 @@ function App() {
     navigate(destination, { viewTransition: true })
   }
 
+  // O toque libera o som; a página se dissolve e a cena de Natal surge no lugar.
+  const [leaving, setLeaving] = useState(false)
+  const openNatal = () => {
+    if (leaving) return
+    setLeaving(true); milonga.play()
+    window.setTimeout(() => navigate('/natal', { state: { soft: true } }), 900)
+  }
+
   const handleLogout = logout
 
   return (
-    <main className="welcome-shell site-shell flex min-h-svh flex-col px-6 py-6.5 text-[#31292d] sm:px-[6vw] sm:py-9.5">
+    <main className={`${leaving ? 'is-dissolving ' : ''}welcome-shell site-shell flex min-h-svh flex-col px-6 py-6.5 text-[#31292d] sm:px-[6vw] sm:py-9.5`}>
       <div
         className="ambient-orb -right-28 -top-48 size-88 animate-[drift_12s_ease-in-out_infinite_alternate] sm:-right-28"
         aria-hidden="true"
@@ -96,7 +105,7 @@ function App() {
         </button>
 
         <button type="button" className="welcome-links-button" onClick={() => navigate('/links', { viewTransition: true })}>Nós dois <span aria-hidden="true">↗</span></button>
-        {isAuthenticated && natalOn && <button type="button" className="welcome-links-button" onClick={() => navigate('/natal', { viewTransition: true })}>Um presente de Natal <span aria-hidden="true">↗</span></button>}
+        {isAuthenticated && natalOn && <button type="button" className="welcome-links-button" onClick={openNatal}>Natal <span aria-hidden="true">↗</span></button>}
         </div>
 
       </section>

@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowUpRight, Heart, LogOut, Plus, Save, Trash2 } from 'luci
 import { logout, useAccess } from './lib/access'
 import BucketList from './components/BucketList'
 import SectionSwitch from './components/SectionSwitch'
+import { useSite } from './data/siteConfig'
 import { loadLinks, saveLinks, validLink } from './data/relationshipLinks'
 
 function LinksPanel({ admin, authenticated, onDirty }) {
@@ -77,7 +78,9 @@ const OPTIONS = [{ key: 'links', label: 'Links' }, { key: 'lista', label: 'Cader
 export default function Links() {
   const { admin, authenticated, testing } = useAccess()
   const [params, setParams] = useSearchParams()
-  const wanted = params.get('aba') === 'lista' ? 'lista' : 'links'
+  const site = useSite()
+  const caderno = admin || Boolean(site?.caderno) // escolhido em Configurações
+  const wanted = caderno && params.get('aba') === 'lista' ? 'lista' : 'links'
   const [shown, setShown] = useState(wanted)
   const [listaVisited, setListaVisited] = useState(wanted === 'lista')
   const [linksDirty, setLinksDirty] = useState(false)
@@ -96,9 +99,9 @@ export default function Links() {
   const panel = key => `section-panel ${shown === key ? (leaving ? 'is-leaving' : 'is-entering') : ''}`
 
   return <main className="site-shell links-shell">
-    <header className="links-header has-switch">
+    <header className={`links-header ${caderno ? 'has-switch' : ''}`}>
       <Link className="text-button" to="/" viewTransition onClick={event => { if (linksDirty && !window.confirm('Sair sem salvar as alterações?')) event.preventDefault() }}><ArrowLeft size={16} />Voltar</Link>
-      <SectionSwitch options={OPTIONS} value={wanted} onChange={choose} label="Seções" />
+      {caderno && <SectionSwitch options={OPTIONS} value={wanted} onChange={choose} label="Seções" />}
       <span>rebeca <Heart size={16} fill="currentColor" aria-hidden="true" /><button type="button" className="text-button" onClick={logout}><LogOut size={14} aria-hidden="true" />sair</button></span>
     </header>
     <div className="section-stage" style={{ '--dir': dir }}>

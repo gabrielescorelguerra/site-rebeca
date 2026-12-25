@@ -1,15 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ANIMALS } from '../../data/pampaAnimals'
-import { toneOf } from '../../data/natal'
+import { paletteOf } from '../../data/voucherStyles'
 import { hourFor, mix, skyAt } from '../../utils/pampaSky'
-import { buildGrass, buildSky, drawGrass, drawSky } from '../../utils/pampaField'
+import { buildGrass, buildLand, buildSky, drawGrass, drawLand, drawSky } from '../../utils/pampaField'
 import { constellation } from '../../utils/starLetters'
 import Animal from './Animals'
 import { tap, useStage } from './useStage'
 
 const TULIPS = [[0.045, 862], [0.07, 884], [0.185, 812], [0.35, 886], [0.6, 884], [0.725, 812], [0.95, 756], [0.97, 784], [0.485, 892]]
 const SMALL_TULIPS = [[0.05, 772], [0.95, 752], [0.6, 700], [0.6, 893], [0.06, 893]]
-const ridge = (w, base, amp, phase) => { let d = `M-20 900V${base}`; for (let x = -20; x <= w + 40; x += 24) d += `L${x} ${(base - amp * (Math.sin(x / 260 + phase) + 0.55 * Math.sin(x / 121 + phase * 2.3) + 1)).toFixed(1)}`; return `${d}V900Z` }
 const calm = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
 // Pinheirinho enfeitado ao lado do casal: camadas de galhos, festão, enfeites e luzinhas.
@@ -71,72 +70,64 @@ function Cuia({ ink, night, letter, lifted }) {
   </g>
 }
 
-// Céu e capim em canvas, com um relógio só. Desenha cerca de 30 vezes por segundo.
-function useField(width, narrow, sky, refs, quiet) {
-  const now = useRef(sky)
-  useEffect(() => { now.current = sky }, [sky])
+// Céu, coxilhas e capim em canvas, quadro a quadro. O relógio da cena mora aqui; os desenhos em SVG
+// recebem a hora umas três vezes por segundo (a cor deles muda pouco, não dá para ver degrau).
+function useField(width, narrow, mode, refs, quiet, onTick) {
+  const start = useRef(0)
+  useEffect(() => { start.current = 0 }, [mode])
   useEffect(() => {
     const layers = refs.map(ref => ref.current)
     if (layers.some(el => !el)) return undefined
     const scale = (layers[0].clientHeight / 900 || 1) * Math.min(window.devicePixelRatio || 1, 2)
-    const contexts = layers.map(el => { el.width = Math.round(width * scale); el.height = Math.round(900 * scale); const c = el.getContext('2d'); c.scale(scale, scale); return c })
-    const stars = buildSky(width, scale, quiet), field = buildGrass(width, false), close = buildGrass(width, true)
-    const start = performance.now(), still = calm()
-    let frame = 0, last = -100
+    const [back, close] = layers.map(el => { el.width = Math.round(width * scale); el.height = Math.round(900 * scale); const c = el.getContext('2d'); c.scale(scale, scale); return c })
+    const stars = buildSky(width, scale, quiet), land = buildLand(width, narrow), field = buildGrass(width, false), blades = buildGrass(width, true)
+    const still = calm()
+    let frame = 0, last = -100, told = -1000
     const draw = time => {
-      if (time - last >= 31) {
-        last = time; const t = still ? 3 : (time - start) / 1000
-        drawSky(contexts[0], stars, now.current, t, narrow)
-        contexts[1].clearRect(0, 580, width, 320); drawGrass(contexts[1], field, now.current, t)
-        contexts[2].clearRect(0, 780, width, 120); drawGrass(contexts[2], close, now.current, t)
+      if (!start.current) start.current = time
+      if (time - last >= 24) {
+        last = time
+        const t = (time - start.current) / 1000, hour = hourFor(mode, t), sky = skyAt(hour), motion = still ? 3 : t
+        drawSky(back, stars, sky, motion, narrow); drawLand(back, land, sky, motion); drawGrass(back, field, sky, motion)
+        close.clearRect(0, 780, width, 120); drawGrass(close, blades, sky, motion)
+        if (time - told > 330) { told = time; onTick(hour, t) }
       }
       if (!still) frame = requestAnimationFrame(draw)
     }
-    draw(start)
-    const redraw = still ? window.setInterval(() => { last = -100; draw(performance.now()) }, 1500) : 0
+    frame = requestAnimationFrame(draw)
+    const redraw = still ? window.setInterval(() => { last = -100; draw(performance.now()) }, 1000) : 0
     return () => { cancelAnimationFrame(frame); window.clearInterval(redraw) }
-  }, [width, narrow, refs, quiet])
+  }, [width, narrow, mode, refs, quiet, onTick])
 }
 
-export default function PampaScene({ config, skyMode, vales, popping, hasLetter, onLetter, onGift, still = false }) {
+export default function PampaScene({ config, skyMode, vales, popping, hasLetter, onLetter, onGift }) {
   const { ref, width: w, narrow } = useStage()
-  const skyLayer = useRef(null), grassLayer = useRef(null), frontLayer = useRef(null)
-  const layers = useMemo(() => [skyLayer, grassLayer, frontLayer], [])
-  const [seconds, setSeconds] = useState(0)
+  const backLayer = useRef(null), frontLayer = useRef(null)
+  const layers = useMemo(() => [backLayer, frontLayer], [])
+  const [{ hour, seconds }, setClock] = useState(() => ({ hour: hourFor(skyMode, 0), seconds: 0 }))
+  const onTick = useCallback((next, at) => setClock(old => (Math.abs(old.hour - next) < 0.0005 && (old.seconds > 12 || at - old.seconds < 1) ? old : { hour: next, seconds: at })), [])
   const [touched, setTouched] = useState(null)
   const [lifted, setLifted] = useState(false)
   const [here, setHere] = useState(() => (calm() ? vales.map(vale => vale.id) : []))
-  useEffect(() => { const start = Date.now(); const timer = window.setInterval(() => setSeconds((Date.now() - start) / 1000), 600); return () => window.clearInterval(timer) }, [skyMode])
-  const hour = hourFor(skyMode, seconds)
   const sky = useMemo(() => skyAt(hour), [hour])
   const { ink, night, text } = sky
   // o cabeçalho e o título ficam fora do desenho, mas acompanham a cor do céu
   useEffect(() => { ref.current?.closest('.nt-shell')?.style.setProperty('--sky-text', text) }, [ref, text])
-  const hills = useMemo(() => [ridge(w, 548, 26, 0.6), ridge(w, 588, 24, 2.4), ridge(w, 628, 17, 4.1), ridge(w, 742, 15, 1.2)], [w])
   const letters = useMemo(() => constellation(config.initials), [config.initials])
   const unit = narrow ? Math.min(27, 250 / (letters.width || 1)) : 29
   const lx = narrow ? w * 0.56 - (letters.width * unit) / 2 : w * 0.845 - (letters.width * unit) / 2, ly = narrow ? 262 : 205
   const quiet = useMemo(() => ({ x: lx, y: ly, w: letters.width * unit, h: unit * 4 }), [lx, ly, letters, unit])
-  useField(w, narrow, sky, layers, quiet)
+  useField(w, narrow, skyMode, layers, quiet, onTick)
   // as iniciais se desenham sozinhas pouco depois de anoitecer; tocar no céu apaga e desenha de novo
   const drawn = touched ?? (sky.stars > 0.92 && seconds > 9)
   const layout = narrow ? 'narrow' : 'wide'
   const place = ([x, y, s]) => `translate(${x * w} ${y}) scale(${s})`
   const openLetter = () => { if (lifted) return; setLifted(true); window.setTimeout(() => { onLetter(); window.setTimeout(() => setLifted(false), 600) }, 850) }
-  const cast = (still ? [] : vales).map((vale, i) => ({ vale, i, spot: ANIMALS[i % ANIMALS.length], extra: Math.floor(i / ANIMALS.length) })).sort((a, b) => a.spot[layout][1] - b.spot[layout][1])
+  const cast = vales.map((vale, i) => ({ vale, i, spot: ANIMALS[i % ANIMALS.length], extra: Math.floor(i / ANIMALS.length) })).sort((a, b) => a.spot[layout][1] - b.spot[layout][1])
   const front = narrow ? 780 : 770
 
   return <div ref={ref} className="np-scene">
-    <canvas ref={skyLayer} aria-hidden="true" />
-    <svg viewBox={`0 0 ${w} 900`} preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <defs><radialGradient id="np-sun"><stop stopColor="#fff6df" /><stop offset=".3" stopColor="#ffe9c4" stopOpacity=".6" /><stop offset="1" stopColor="#ffe9c4" stopOpacity="0" /></radialGradient>
-        <linearGradient id="np-haze" x2="0" y2="1"><stop stopColor={sky.low} stopOpacity="0" /><stop offset=".6" stopColor={sky.low} stopOpacity=".5" /><stop offset="1" stopColor={sky.low} stopOpacity="0" /></linearGradient></defs>
-      {sky.sun > 0 && sky.sun < 1.06 && <g transform={`translate(${w * (0.12 + sky.sun * 0.72)} ${560 - Math.sin(Math.min(1, sky.sun) * Math.PI) * 430 + (sky.sun > 1 ? 40 : 0)})`}><circle r="150" fill="url(#np-sun)" /><circle r="34" fill="#fff3d6" /></g>}
-      <path d={hills[0]} fill={sky.far} /><rect y="470" width={w} height="110" fill="url(#np-haze)" opacity=".5" /><path d={hills[1]} fill={sky.middle} />
-      <g transform={`translate(${w * (narrow ? 0.76 : 0.585)} ${narrow ? 548 : 566}) scale(${narrow ? 0.62 : 0.9})`} fill={mix(sky.middle, night > 0.5 ? '#191a33' : '#4c5a4a', 0.55)}><path d="M-3 12L-2-24H3L4 12Z" /><path d="M-40-26C-46-40-30-50-22-46C-16-60 12-62 18-48C34-52 46-38 38-27C24-18-26-18-40-26Z" /></g>
-      <path d={hills[2]} fill={sky.near} /><path d={hills[3]} fill={sky.ground} />
-    </svg>
-    <canvas ref={grassLayer} aria-hidden="true" />
+    <canvas ref={backLayer} aria-hidden="true" />
     <svg viewBox={`0 0 ${w} 900`} preserveAspectRatio="xMidYMax slice" role="group" aria-label="Um campo nos pampas gaúchos">
       <defs>
         <radialGradient id="np-fire"><stop stopColor="#ffc27a" stopOpacity=".62" /><stop offset=".45" stopColor="#f0a070" stopOpacity=".2" /><stop offset="1" stopColor="#f0a070" stopOpacity="0" /></radialGradient>
@@ -165,7 +156,7 @@ export default function PampaScene({ config, skyMode, vales, popping, hasLetter,
   </div>
 
   function renderAnimal({ vale, i, spot, extra }) {
-    const [x0, y0, s] = spot[layout], tone = toneOf(vale.tone), open = Boolean(vale.openedAt)
+    const [x0, y0, s] = spot[layout], tone = paletteOf(vale.tone), open = Boolean(vale.openedAt)
     const x = Math.min(0.95, x0 + extra * 0.06), y = Math.min(890, y0 + extra * 14)
     const away = spot.side < 0 ? -(x * w + 130 * s) : (1 - x) * w + 130 * s, arrived = here.includes(vale.id)
     const speed = (narrow ? 62 : 96) * (0.55 + s * 0.45)

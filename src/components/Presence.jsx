@@ -1,3 +1,4 @@
+import { useSite } from '../data/siteConfig'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
@@ -123,7 +124,7 @@ function PresenceLive({ role }) {
 
   const others = Object.values(peers).filter(peer => isFresh(peer, now))
   const visible = others.filter(peer => isCursorVisible(peer, now, path))
-  const showChip = !['/admin', '/autenticacao', '/natal'].includes(location.pathname)
+  const showChip = !['/admin', '/autenticacao', '/natal', '/configuracoes'].includes(location.pathname)
   return <>
     <div className="presence-layer" aria-hidden="true">{visible.map(peer => <Cursor key={peer.id} peer={peer} viewport={viewport} now={now} />)}</div>
     {showChip && <Chip profile={profile} onChange={update} others={others} />}
@@ -133,6 +134,7 @@ function PresenceLive({ role }) {
 // Só para quem está logado de verdade (o modo de teste não aparece para a outra pessoa).
 export default function Presence() {
   const { authenticated, admin, testing } = useAccess()
-  if (!supabase || !authenticated || testing) return null
+  const site = useSite()
+  if (!supabase || !authenticated || testing || !site?.cursores) return null
   return <PresenceLive key={admin ? 'admin' : 'user'} role={admin ? 'admin' : 'user'} />
 }

@@ -35,11 +35,17 @@ Detalhes do editor:
 
 Registros antigos (campos soltos como `showActivities`, `activities`…) são convertidos em blocos automaticamente ao abrir; os campos antigos continuam no registro. Publicar compara a versão carregada (`updated_at`) e avisa se a call foi alterada em outro lugar.
 
+## Configurações (admin)
+
+`/configuracoes` tem as abas **Geral** (o que aparece para ela: caderno e cursores; registro `site` de `planning_config`) e **Natal** (`?aba=natal`: cena, cartinha e presentes). Tudo se salva sozinho.
+
 ## Natal (surpresa)
 
-`/configuracoes` (só admin) liga ou esconde a página `/natal`, escolhe a versão (Pampas ou Viagem da cartinha), o céu, as iniciais, a cartinha e os vales. Tudo fica em `planning_config`: o registro `natal` e um registro `natal-vale-…` por vale. Cada vale é baixado uma única vez (a condição vai no próprio update). Admin e modo de teste nunca gastam os vales. Como no resto do site, esconder a página não é proteção real.
+A página `/natal` só aparece para ela quando ligada em Configurações. A configuração fica no registro `natal` de `planning_config` e cada vale em um registro `natal-vale-…`. Cada vale é baixado uma única vez (a condição vai no próprio update). Admin e modo de teste nunca gastam os vales. Como no resto do site, esconder a página não é proteção real.
 
-A música é "Noite Feliz" (domínio público) em arranjo próprio de milonga: `public/audio/noite-feliz-milonga.mp3`, gerado por `scripts/milonga.py` com os instrumentos do MuseScore General SoundFont (licença MIT). Começa no toque em "Abrir".
+Os modelos, cores, letras e formatos dos vales estão em `src/data/voucherStyles.js` e os desenhos em `src/components/natal/VoucherArt.jsx`.
+
+A música é "Noite Feliz" (domínio público) em arranjo próprio de milonga: `public/audio/noite-feliz-milonga.mp3`, gerado por `scripts/milonga.py` com os instrumentos do MuseScore General SoundFont (licença MIT). Começa no toque em "Natal", na página inicial.
 
 ## Caderno de sonhos (bucket list do casal)
 Escolha “Caderno de sonhos” dentro de “Nós dois” (`/links?aba=lista`, para todos os usuários autenticados). Ideias (riscadas como numa bucket list), sorteio, fotos e lembranças ficam na tabela `bucket_items` (uma linha por ideia). Os adesivos ficam na tabela `bucket_stickers`. Execute os trechos finais de `supabase-schema.sql` no Supabase antes de usar. As fotos vão para o bucket `call-media`.

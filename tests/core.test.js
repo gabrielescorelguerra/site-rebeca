@@ -279,10 +279,24 @@ test('céu dos pampas: dia sem estrelas, noite com estrelas, qualquer hora váli
   assert.equal(skyAt(23).stars, 1)
   for (let h = 0; h <= 24; h += 0.25) assert.match(skyAt(h).top, /^#[0-9a-f]{6}$/)
   assert.ok(hourFor('anoitecer', 0) < 20 && hourFor('anoitecer', 500) > 21.3)
+  // sem saltos: nenhuma cor muda mais de 4 níveis entre dois quadros do anoitecer
+  const parts = sky => [sky.top, sky.mid, sky.low, sky.ground].flatMap(c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)))
+  for (let s = 0; s < 70; s += 1 / 30) { const a = parts(skyAt(hourFor('anoitecer', s))), b = parts(skyAt(hourFor('anoitecer', s + 1 / 30))); assert.ok(a.every((v, i) => Math.abs(v - b[i]) <= 4)) }
+  assert.ok(true)
 })
 
 test('iniciais viram constelação', () => {
   assert.equal(cleanInitials('gé 1r!x'), 'GER')
   assert.equal(constellation('').lines.length, 0)
   for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') assert.ok(constellation(letter).stars.length >= 2)
+})
+
+import { TEMPLATES, cleanVale, guessTemplate } from '../src/data/voucherStyles.js'
+test('vales antigos ganham modelo pelo nome e valores inválidos viram o padrão', () => {
+  assert.equal(guessTemplate('Vale filme'), 'cinema')
+  assert.equal(guessTemplate('Vale ficar acordado a noite toda'), 'noite')
+  assert.equal(guessTemplate('Vale café na cama'), 'cafe')
+  const vale = cleanVale({ title: 'Vale massagem', tone: 'rosa', format: 'xx', font: null })
+  assert.deepEqual([vale.template, vale.tone, vale.format, vale.to], ['carinho', 'lavanda', 'ingresso', 'Rebeca'])
+  assert.equal(new Set(TEMPLATES.map(item => item.key)).size, 12)
 })

@@ -80,3 +80,7 @@
   .section-switch::before { transition-duration: .01ms; }
   .section-panel.is-entering, .section-panel.is-leaving { animation: none !important; }
 }
+
+/* da página inicial para o Natal: tudo se dissolve devagar, e a cena aparece do outro lado */
+.is-dissolving > * { opacity: 0 !important; filter: blur(6px); transition: opacity .85s ease, filter .85s ease; pointer-events: none; }
+.is-dissolving > section { transform: translateY(-10px); transition: opacity .85s ease, filter .85s ease, transform .95s ease; }

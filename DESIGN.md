@@ -68,6 +68,9 @@ Segunda escolha da página “Nós dois” (`/links?aba=lista`, para todos os us
 Quem está logado (fora do modo de teste) vê o cursor das outras pessoas na mesma página, com nome e cor escolhidos no botão do canto inferior esquerdo. No celular aparece o ponto do toque. Usa Supabase Realtime (broadcast, sem tabela e sem guardar nada); se o Realtime estiver indisponível, o site funciona normalmente sem cursores.
 
 ## Natal
-Uma cena única em tela cheia, sem cartões, com o cabeçalho das outras páginas, título em Georgia e recados à mão. Desenho em SVG no traço da tulipa da home (linha fina, cor suave). A cena tem 900 de altura e a largura da tela (`useStage`): nada é cortado, só reposicionado (posições `wide` e `narrow`).
-- Pampas: coxilhas, fogo de chão, o casal num pala só, pinheirinho enfeitado, cuia com a cartinha embaixo e tulipas. Cavalos, ovelhas e gatinhos chegam andando, um por vale. Capim com rajadas de vento, Via Láctea e estrelas ficam em canvas (`utils/pampaField.js`); as iniciais se desenham como constelação quando anoitece. Contornos sempre escuros, inclusive à noite. Sem botão de música nem frases de instrução. Céu: anoitece, noite ou tempo real (`utils/pampaSky.js`).
-- Viagem da cartinha: ele escreve em Curitiba, o envelope atravessa o mapa, ela recebe em João Pessoa e os presentes caem na areia. Pode ser pulada ou revista.
+Uma cena única em tela cheia, com o cabeçalho das outras páginas e só o título em Georgia: sem tela de abertura, instruções ou barras. A home se dissolve e a cena surge no lugar. Desenho em SVG no traço da tulipa da home; a cena tem 900 de altura e a largura da tela (`useStage`), nada é cortado, só reposicionado (`wide` e `narrow`).
+- Céu, sol, nuvens, coxilhas e capim em canvas, quadro a quadro (`utils/pampaField.js`); cores em curva contínua (`utils/pampaSky.js`). Fogo de chão, o casal num pala só, pinheirinho, cuia com a cartinha embaixo e tulipas. Cavalos, ovelhas e gatinhos chegam andando, um por vale. As iniciais se desenham como constelação quando anoitece. Contornos sempre escuros.
+- Vales: 12 modelos ilustrados, 8 cores, 4 letras e 2 formatos. A prévia, a tela e a imagem baixada usam o mesmo cálculo (`utils/voucherLayout.js`).
+
+## Configurações
+Mesmo cabeçalho com pílula das outras páginas. Controles próprios em `components/settings/controls.jsx` (interruptor, escolha em pílula, cartão, cor ou modelo, botão que confirma no segundo toque); nada de seletor nativo. Tudo se salva sozinho, com o estado escrito ao lado. A cartinha é escrita direto no papel.
