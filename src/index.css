@@ -286,9 +286,9 @@ textarea.admin-input { resize: vertical; }
 .welcome-actions { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
 .welcome-links-button { display: inline-flex; align-items: center; justify-content: space-between; gap: 32px; min-width: 222px; padding: 15px 21px; border: 1px solid #bd7184; border-radius: 999px; color: #965365; font-size: 13px; cursor: pointer; transition: transform .2s, background .2s; }
 /* no lugar do contorno do botão, um arranjo de folhas: a área de toque é o desenho todo */
-.garland-button { position: relative; flex: none; width: 270px; margin: 0 6px; background: none; color: #fffaf1; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .4s cubic-bezier(.22, 1, .36, 1); }
+.garland-button { position: relative; flex: none; width: 224px; margin: 2px 6px 0; background: none; color: #fffaf1; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .4s cubic-bezier(.22, 1, .36, 1); }
 .garland-button svg { display: block; width: 100%; overflow: visible; }
-.garland-button > span { position: absolute; left: 0; right: 0; top: 46.500%; font: normal 25px/1 Georgia, serif; letter-spacing: -.03em; }
+.garland-button > span { position: absolute; left: 0; right: 0; top: 45%; font: normal 25px/1 Georgia, serif; letter-spacing: -.03em; }
 .garland-button:hover { transform: translateY(-3px) rotate(-1deg); } .garland-button:active { transform: scale(.97); transition-duration: .1s; } .garland-button:focus-visible { outline: 2px solid #965365; outline-offset: 5px; border-radius: 20px; }
 @media (prefers-reduced-motion: reduce) { .garland-button { transition: none; } }
 .welcome-links-button:hover { transform: translateY(-4px); background: #f2e4e7; }

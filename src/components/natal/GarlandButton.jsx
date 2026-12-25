@@ -1,15 +1,15 @@
 // Botão "Natal": um arranjo solto de folhas com neve em cima, no mesmo traço da cena.
 const l = { stroke: '#4d3640', strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round' }
 // folhas: [x, y, ângulo, tamanho]; as de trás são mais escuras
-const BACK = [[84, 62, 200, 1], [104, 52, 232, 0.95], [140, 46, 258, 0.9], [180, 46, 282, 0.9], [216, 52, 308, 0.95], [236, 62, -20, 1], [108, 86, 138, 0.95], [142, 90, 104, 0.85], [178, 90, 76, 0.85], [212, 86, 42, 0.95]]
-const FRONT = [[84, 76, 172, 1.12], [236, 76, 8, 1.12]]
+const BACK = [[235, 82, 30, 1], [216, 93, 59, 1], [194, 99, 74, 1], [171, 102, 85, 1], [149, 102, 95, 1], [126, 99, 106, 1], [104, 93, 121, 1], [85, 82, 150, 1], [85, 62, -150, 1], [104, 51, -121, 1], [126, 45, -106, 1], [149, 42, -95, 1], [171, 42, -85, 1], [194, 45, -74, 1], [216, 51, -59, 1], [235, 62, -30, 1]]
+const FRONT = [[236, 72, 0, 0.95], [222, 86, 51, 0.95], [202, 93, 69, 0.95], [181, 96, 81, 0.95], [160, 97, 90, 0.95], [139, 96, 99, 0.95], [118, 93, 111, 0.95], [98, 86, 129, 0.95], [84, 72, -180, 0.95], [98, 58, -129, 0.95], [118, 51, -111, 0.95], [139, 48, -99, 0.95], [160, 47, -90, 0.95], [181, 48, -81, 0.95], [202, 51, -69, 0.95], [222, 58, -51, 0.95]]
 const Leaf = ({ at: [x, y, angle, size], fill }) => <g transform={`translate(${x} ${y}) rotate(${angle}) scale(${size})`}>
-  <path d="M-14 0C-10-15 6-20 22-19C37-18 47-11 47 0C47 11 37 18 22 19C6 20-10 15-14 0Z" fill={fill} {...l} strokeWidth={2.2 / size} /><path d="M10 0H34" {...l} strokeWidth="1.800" opacity=".35" />
+  <path d="M-10 0C-8-10 2-13 11-12C20-11 27-5 27 0C27 5 20 11 11 12C2 13-8 10-10 0Z" fill={fill} {...l} strokeWidth={2.2 / size} /><path d="M9 0H19" {...l} strokeWidth="1.600" opacity=".35" />
 </g>
 
 export default function GarlandButton({ children, ...props }) {
   return <button type="button" className="garland-button" {...props}>
-    <svg aria-hidden="true" viewBox="0 0 320 140" fill="none">
+    <svg aria-hidden="true" viewBox="34 14 252 116" fill="none">
       {BACK.map(at => <Leaf key={at.join()} at={at} fill="#4f7a65" />)}
       {FRONT.map(at => <Leaf key={at.join()} at={at} fill="#6a9279" />)}
       <path d="M78 74C78 56 112 46 160 46S242 56 242 74S208 100 160 100S78 92 78 74Z" fill="#5d8069" {...l} />
