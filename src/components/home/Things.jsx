@@ -4,8 +4,8 @@ import { tap } from '../natal/useStage'
 const lines = (ink, night) => ({ c: color => mix(color, '#2c2846', night * 0.32), l: { stroke: ink, strokeWidth: 1.900, strokeLinecap: 'round', strokeLinejoin: 'round' } })
 
 // Um objeto da cena que se pode tocar: brilha e se mexe de vez em quando; o nome só aparece ao passar o mouse, focar ou tocar.
-export function Spot({ name, label, on, onOpen, box, glint, delay = 0, nameY = 30, children }) {
-  return <g className={`np-tap ho-spot ${on ? 'is-on' : ''}`} style={{ '--wait': `${delay}s` }} {...tap(onOpen)} aria-label={label}>
+export function Spot({ name, label, on, sent, onOpen, box, glint, delay = 0, nameY = 30, children }) {
+  return <g className={`np-tap ho-spot ${on ? 'is-on' : ''} ${sent ? 'is-sent' : ''}`} style={{ '--wait': `${delay}s` }} {...tap(onOpen)} aria-label={label}>
     <g className="ho-nudge">{children}</g>
     {!on && <g className="np-glint ho-glint" transform={`translate(${glint[0]} ${glint[1]})`}><path d="M0-15Q1.500-1.500 15 0Q1.500 1.500 0 15Q-1.500 1.500-15 0Q-1.500-1.500 0-15Z" fill="#fff6d8" /></g>}
     <text className="ho-name" y={nameY} textAnchor="middle">{name}</text>

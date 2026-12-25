@@ -17,6 +17,14 @@ import './styles/natal.css'
 import './styles/home.css'
 
 const NONE = []
+// onde está a carta na mão do mensageiro, para o envelope grande partir dali
+function letterSpot() {
+  const paper = document.querySelector('.mg-letter rect')
+  if (!paper) return null
+  const box = paper.getBoundingClientRect(), tint = getComputedStyle(paper).fill.match(/\d+/g)
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2, width: box.width, light: tint ? Math.min(1, tint[0] / 255) : 1 }
+}
+
 // Prévia (só admin) da cena dos pampas como tela principal. A página inicial de verdade continua em App.jsx.
 export default function HomePreview() {
   const { admin } = useAccess()
@@ -27,7 +35,7 @@ export default function HomePreview() {
   const [error, setError] = useState('')
   const [active, setActive] = useState(null)
   const [arrived, setArrived] = useState(reduceMotion)
-  const [invite, setInvite] = useState(false)
+  const [invite, setInvite] = useState(null)
   const words = useMemo(() => ({ title: `${greeting(hour === 'real' ? new Date().getHours() : hour)}, ${randomAffectionateName()}.`, phrase: randomAffectionatePhrase() }), [hour])
 
   useEffect(() => { if (!admin) navigate('/', { replace: true }) }, [admin, navigate])
@@ -40,9 +48,9 @@ export default function HomePreview() {
   }, [admin, callId])
 
   // o objeto responde primeiro (página vira, rádio toca) e só depois a tela muda
-  const open = useCallback((key, go) => { if (active) return; setActive(key); window.setTimeout(() => { go(); window.setTimeout(() => setActive(null), 500) }, reduceMotion() ? 0 : 950) }, [active])
+  const open = useCallback((key, go, wait = 950) => { if (active) return; setActive(key); window.setTimeout(() => { go(); window.setTimeout(() => setActive(null), 500) }, reduceMotion() ? 0 : wait) }, [active])
   const visit = path => () => navigate(path, { viewTransition: true })
-  const closeInvite = useCallback(() => setInvite(false), [])
+  const closeInvite = useCallback(() => setInvite(null), [])
   if (!admin || !data) return <main className="nt-shell" aria-busy="true" />
   const { look, natal, call } = data, flying = look.travel === 'balao' || look.travel === 'nuvem'
   const decor = [
@@ -50,7 +58,7 @@ export default function HomePreview() {
     { key: 'radio', wide: [0.1, 800, 1.02], narrow: [0.885, 872, 0.74], draw: ({ ink, night, scale }) => <g transform={`scale(${scale})`}><Spot name="Nossos links" label="Abrir nossos links" on={active === 'radio'} delay={2.4} glint={[34, -52]} box={[-60, -114, 122, 124]} nameY={-120} onOpen={() => open('radio', visit('/links'))}><Radio ink={ink} night={night} /></Spot></g> },
     { key: 'caderno', wide: [0.2, 862, 1.12], narrow: [0.2, 874, 0.86], draw: ({ ink, night, scale }) => <g transform={`scale(${scale})`}><Spot name="Caderno de sonhos" label="Abrir o Caderno de sonhos" on={active === 'caderno'} delay={0.6} glint={[-44, -40]} box={[-72, -60, 170, 72]} nameY={-64} onOpen={() => open('caderno', visit('/links?aba=lista'))}><Notebook ink={ink} night={night} /></Spot></g> },
     { key: 'mensageiro', wide: [0.81, 812, 1.12], narrow: [0.62, 742, 0.66], draw: ({ ink, night, scale, away }) => <g className={arrived ? '' : 'np-arrive'} style={{ '--away': `${away}px`, animationDuration: `${Math.max(3.5, away / (look.travel === 'pe' ? 85 : 120))}s`, animationDelay: '2s' }} onAnimationEnd={event => { if (event.animationName === 'np-arrive') setArrived(true) }}>
-      <g className={`mg is-${look.travel} np-animal ${arrived ? 'is-here' : 'is-walking'}`} transform={`scale(${scale})`}><Spot name="Um convite" label="Abrir o convite do mensageiro" on={active === 'convite'} delay={1.4} glint={flying ? [-52, -118] : [-64, look.travel === 'pe' ? -86 : -124]} box={[-90, look.travel === 'balao' ? -355 : -215, 180, look.travel === 'balao' ? 365 : 225]} nameY={34} onOpen={() => { setArrived(true); open('convite', () => setInvite(true)) }}><Messenger look={look} ink={ink} night={night} /></Spot></g>
+      <g className={`mg is-${look.travel} np-animal ${arrived ? 'is-here' : 'is-walking'}`} transform={`scale(${scale})`}><Spot name="Um convite" label="Abrir o convite do mensageiro" on={active === 'convite'} sent={Boolean(invite)} delay={1.4} glint={flying ? [-52, -118] : [-64, look.travel === 'pe' ? -86 : -124]} box={[-90, look.travel === 'balao' ? -355 : -215, 180, look.travel === 'balao' ? 365 : 225]} nameY={34} onOpen={() => { setArrived(true); open('convite', () => setInvite({ origin: letterSpot() }), 660) }}><Messenger look={look} ink={ink} night={night} /></Spot></g>
     </g> },
   ]
   const shown = natal.enabled ? decor : decor.filter(item => item.key !== 'natal')
@@ -62,6 +70,6 @@ export default function HomePreview() {
     </header>
     <div className="nt-title ho-title"><h1>{words.title}</h1><p>{words.phrase}</p></div>
     {error && <p className="nt-error" role="alert">{error}</p>}
-    {invite && <Invite look={look} call={call} onClose={closeInvite} onAccept={callId === 'main' ? visit('/planejamento') : undefined} />}
+    {invite && <Invite look={look} call={call} origin={invite.origin} onClose={closeInvite} onAccept={callId === 'main' ? visit('/planejamento') : undefined} />}
   </main>
 }

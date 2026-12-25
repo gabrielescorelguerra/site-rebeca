@@ -101,12 +101,13 @@ export function Doll({ look, ink = '#4d3640', night = 0, legs = 'stand' }) {
     {look.outfit === 'heroi' && <path className="mg-cape" d="M-20-91C-40-70-50-36-52-14Q-30-22-16-12Q0-22 16-12Q30-22 52-14C50-36 40-70 20-91Z" fill={c(k.main)} {...l} />}
     {legs === 'stand' && <>{leg(-12, 0)}{leg(12, 1)}</>}
     {legs === 'side' && <g transform="translate(4 -36)"><Limb d="M0 0V24" color={pants} w={13} l={l} /><path d="M10 36C13 24-8 22-9 30V36Z" fill={c('#7a5546')} {...l} /></g>}
+    {look.outfit === 'pala' && <g className="mg-arm"><Limb d="M-25-80Q-42-74-47-60" color={c('#fffaf2')} w={11} l={l} /></g>}
     <Outfit kind={look.outfit} k={k} c={c} l={l} skin={skin} />
-    {look.outfit !== 'pala' && <><Limb d="M-25-80Q-42-74-47-60" color={bare ? skin : sleeve} w={11} l={l} /><Limb d="M25-80Q42-74 47-60" color={bare ? skin : sleeve} w={11} l={l} /></>}
+    {look.outfit !== 'pala' && <Limb d="M25-80Q42-74 47-60" color={bare ? skin : sleeve} w={11} l={l} />}
     <g transform="translate(50 -58)"><Item kind={look.item} k={k} c={c} l={l} /><circle r="6.500" cx="-2" fill={skin} {...l} /></g>
-    <g className="mg-letter"><g transform="translate(-58 -62) rotate(-9)"><rect x="-23" y="-15" width="46" height="31" rx="3" fill={c('#fff8ee')} {...l} /><path d="M-23 14L-5-1M23 14L5-1M-22-14L0 5 22-14" fill="none" {...l} /><path d={heart} transform="translate(0 3) scale(.27)" fill={c(letter.main)} {...l} strokeWidth="5" /></g><circle cx="-47" cy="-56" r="6.500" fill={skin} {...l} /></g>
     <Head who={who} c={c} l={l} />
     <Hat kind={look.hat} k={h} c={c} l={l} />
+    <g className="mg-arm">{look.outfit !== 'pala' && <Limb d="M-25-80Q-42-74-47-60" color={bare ? skin : sleeve} w={11} l={l} />}<g className="mg-letter"><g transform="translate(-58 -62) rotate(-9)"><rect x="-23" y="-15" width="46" height="31" rx="3" fill={c('#fff8ee')} {...l} /><path d="M-23 14L-5-1M23 14L5-1M-22-14L0 5 22-14" fill="none" {...l} /><path d={heart} transform="translate(0 3) scale(.27)" fill={c(letter.main)} {...l} strokeWidth="5" /></g></g><circle cx="-47" cy="-56" r="6.500" fill={skin} {...l} /></g>
   </g>
 }
 
