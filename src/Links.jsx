@@ -1,13 +1,21 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowUpRight, Heart, LogOut, Plus, Save, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Heart, LogOut, Pencil, Plus, Save, Trash2 } from 'lucide-react'
 import { logout, useAccess } from './lib/access'
 import BucketList from './components/BucketList'
+import Picnic from './components/home/Picnic'
+import SignPost, { SignScene } from './components/home/SignPost'
+import { useSky } from './components/home/useSky'
 import SectionSwitch from './components/SectionSwitch'
 import { useSite } from './data/siteConfig'
 import { loadLinks, saveLinks, validLink } from './data/relationshipLinks'
+import './styles/natal.css'
+import './styles/home.css'
+import './styles/scenePages.css'
 
-function LinksPanel({ admin, authenticated, onDirty }) {
+// night: quando vem da cena, os links aparecem como placa de estrada (e o admin edita num papel à parte)
+function LinksPanel({ admin, authenticated, onDirty, scene = false, night = 0 }) {
+  const [editing, setEditing] = useState(false)
   const [links, setLinks] = useState([])
   const [baseline, setBaseline] = useState(null)
   const [status, setStatus] = useState('loading')
@@ -50,14 +58,12 @@ function LinksPanel({ admin, authenticated, onDirty }) {
     }
   }
 
-  return <section className="links-content stagger" aria-labelledby="links-title">
-
-      <h1 id="links-title">Nossos links<span>.</span></h1>
-      <p className="links-intro">Os links que a gente quer guardar.</p>
+  const notices = <>
       <p role="status" className="section-help">{status === 'loading' ? 'Carregando nossos links…' : status === 'saving' ? 'Salvando…' : status === 'saved' ? 'Links salvos. Já estão disponíveis para todos.' : dirty ? 'Você tem alterações ainda não salvas.' : ''}</p>
       {error && <div role="alert" className="studio-notice">{error}{status === 'error' && <button onClick={() => { setError(''); setStatus('loading'); setAttempt(value => value + 1) }}>Tentar novamente</button>}</div>}
       {conflict && <div role="alert" className="studio-notice">Os links foram alterados em outro lugar depois que você abriu esta página.<button type="button" onClick={() => { setStatus('loading'); setBaseline(null); setAttempt(value => value + 1) }}>Carregar a versão nova</button><button type="button" onClick={() => save(null, { force: true })}>Salvar os meus mesmo assim</button></div>}
-      {baseline !== null && (admin ? <form onSubmit={save}>
+  </>
+  const form = admin && baseline !== null && <form onSubmit={save}>
         <fieldset disabled={status === 'saving'} className="links-editor">
           {links.map((item, index) => <div className="editor-card" key={item.id}>
             <div className="item-heading"><span>LINK {String(index + 1).padStart(2, '0')}</span><button type="button" aria-label={`Remover ${item.title || 'link'}`} onClick={() => setLinks(items => items.filter(link => link.id !== item.id))}><Trash2 size={16} /></button></div>
@@ -68,7 +74,19 @@ function LinksPanel({ admin, authenticated, onDirty }) {
           {!links.length && <div className="links-empty"><Heart aria-hidden="true" /><h2>Nenhum link adicionado ainda.</h2><p>Use “Adicionar link” para começar.</p></div>}
           <div className="links-actions"><button type="button" className="secondary-button" onClick={() => setLinks(items => [...items, { id: crypto.randomUUID(), title: '', url: '', description: '' }])}><Plus size={16} />Adicionar link</button><button type="submit" className="studio-save" disabled={!dirty}><Save size={16} />Salvar links</button></div>
         </fieldset>
-      </form> : <div className="links-grid">{links.length ? links.map(item => validLink(item.url) && <a className="relationship-card" key={item.id} href={item.url} target="_blank" rel="noopener noreferrer"><Heart size={20} aria-hidden="true" /><h2>{item.title}</h2>{item.description && <p>{item.description}</p>}<span>Abrir link <ArrowUpRight size={17} aria-hidden="true" /><span className="sr-only"> em uma nova aba</span></span></a>) : <div className="links-empty"><Heart aria-hidden="true" /><h2>Ainda não temos links aqui.</h2></div>}</div>)}
+      </form>
+
+  if (scene && editing) return <section className="sp-paper" aria-labelledby="links-title"><h1 id="links-title">Editar links</h1><button type="button" className="sp-edit" onClick={() => setEditing(false)}><ArrowLeft size={15} aria-hidden="true" />Ver as placas</button>{notices}{form}</section>
+  if (scene) return <section className="sp" aria-labelledby="links-title">
+    <div className="sp-head"><h1 id="links-title">Nossos links.</h1>{status !== 'ready' || error || conflict || dirty ? notices : null}{admin && baseline !== null && <button type="button" className="sp-edit" onClick={() => setEditing(true)}><Pencil size={14} aria-hidden="true" />Editar links</button>}</div>
+    {baseline !== null && <SignPost links={links.filter(item => item.title.trim() && validLink(item.url))} night={night} empty="Ainda não temos links aqui." />}
+  </section>
+  return <section className="links-content stagger" aria-labelledby="links-title">
+
+      <h1 id="links-title">Nossos links<span>.</span></h1>
+      <p className="links-intro">Os links que a gente quer guardar.</p>
+      {notices}
+      {baseline !== null && (admin ? form : <div className="links-grid">{links.length ? links.map(item => validLink(item.url) && <a className="relationship-card" key={item.id} href={item.url} target="_blank" rel="noopener noreferrer"><Heart size={20} aria-hidden="true" /><h2>{item.title}</h2>{item.description && <p>{item.description}</p>}<span>Abrir link <ArrowUpRight size={17} aria-hidden="true" /><span className="sr-only"> em uma nova aba</span></span></a>) : <div className="links-empty"><Heart aria-hidden="true" /><h2>Ainda não temos links aqui.</h2></div>}</div>)}
 
   </section>
 }
@@ -84,6 +102,9 @@ export default function Links() {
   const [shown, setShown] = useState(wanted)
   const [listaVisited, setListaVisited] = useState(wanted === 'lista')
   const [linksDirty, setLinksDirty] = useState(false)
+  const scene = admin && params.has('cena') // só a prévia da tela principal usa, por enquanto
+  const asked = Number(params.get('hora')), hour = params.has('hora') && Number.isFinite(asked) ? asked : 'real'
+  const { night, text } = useSky(hour)
   const role = admin ? 'admin' : testing ? 'test' : 'user'
   const leaving = shown !== wanted
   const dir = wanted === 'lista' ? 1 : -1
@@ -95,12 +116,22 @@ export default function Links() {
   }, [wanted, shown])
 
   if (!authenticated) return <Navigate to="/autenticacao" state={{ from: '/links' }} replace />
+  const guard = event => { if (linksDirty && !window.confirm('Sair sem salvar as alterações?')) event.preventDefault() }
+  const back = new URLSearchParams([...params].filter(([key]) => key === 'hora' || key === 'call')).toString()
+  if (scene) return <main className="links-shell is-scene" style={{ '--sky-text': wanted === 'lista' && night < 0.5 ? '#4d3640' : text }}>
+    {wanted === 'links' && <SignScene hour={hour} />}
+    <header className="links-header">
+      <Link className="text-button" to={`/previa-inicio${back && `?${back}`}`} viewTransition onClick={guard}><ArrowLeft size={16} />Voltar</Link>
+      <span>rebeca <Heart size={16} fill="currentColor" aria-hidden="true" /><button type="button" className="text-button" onClick={logout}><LogOut size={14} aria-hidden="true" />sair</button></span>
+    </header>
+    {wanted === 'links' ? <LinksPanel admin={admin} authenticated={authenticated} onDirty={setLinksDirty} scene night={night} /> : <Picnic night={night}><BucketList role={role} /></Picnic>}
+  </main>
   const choose = key => setParams(key === 'lista' ? { aba: 'lista' } : {}, { replace: true })
   const panel = key => `section-panel ${shown === key ? (leaving ? 'is-leaving' : 'is-entering') : ''}`
 
   return <main className="site-shell links-shell">
     <header className={`links-header ${caderno ? 'has-switch' : ''}`}>
-      <Link className="text-button" to="/" viewTransition onClick={event => { if (linksDirty && !window.confirm('Sair sem salvar as alterações?')) event.preventDefault() }}><ArrowLeft size={16} />Voltar</Link>
+      <Link className="text-button" to="/" viewTransition onClick={guard}><ArrowLeft size={16} />Voltar</Link>
       {caderno && <SectionSwitch options={OPTIONS} value={wanted} onChange={choose} label="Seções" />}
       <span>rebeca <Heart size={16} fill="currentColor" aria-hidden="true" /><button type="button" className="text-button" onClick={logout}><LogOut size={14} aria-hidden="true" />sair</button></span>
     </header>

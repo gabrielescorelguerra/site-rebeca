@@ -61,6 +61,7 @@ export default function HomePreview() {
 
   // o objeto responde primeiro (página vira, rádio toca) e só depois a tela muda
   const open = useCallback((key, go, wait = 950) => { if (active) return; setActive(key); window.setTimeout(() => { go(); window.setTimeout(() => setActive(null), 500) }, reduceMotion() ? 0 : wait) }, [active])
+  const carry = ['hora', 'call'].filter(key => params.has(key)).map(key => `&${key}=${encodeURIComponent(params.get(key))}`).join('')
   const visit = path => () => navigate(path, { viewTransition: true })
   const closeInvite = useCallback(() => setInvite(null), [])
   const move = (key, layout, dx, dy) => setMoved(old => { const now = old ?? data.scene, [x, y] = now[key][layout]; return cleanScene({ items: { ...now, [key]: { ...now[key], [layout]: [x + dx, y + dy] } } }) })
@@ -69,8 +70,8 @@ export default function HomePreview() {
   // o que muda em cada botão da cena; o resto dos elementos é só enfeite
   const buttons = {
     arvore: natal.enabled && { name: 'Natal', label: 'Abrir o Natal', on: active === 'natal', delay: 5, glint: [30, -190], box: [-80, -262, 160, 270], nameY: -276, onOpen: () => { milonga.play(); open('natal', visit('/natal')) } },
-    radio: { name: 'Nossos links', label: 'Abrir nossos links', on: active === 'radio', delay: 2.4, glint: [34, -52], box: [-60, -114, 122, 124], nameY: -120, onOpen: () => open('radio', visit('/links')) },
-    caderno: { name: 'Caderno de sonhos', label: 'Abrir o Caderno de sonhos', on: active === 'caderno', delay: 0.6, glint: [-44, -40], box: [-72, -60, 170, 72], nameY: -64, onOpen: () => open('caderno', visit('/links?aba=lista')) },
+    radio: { name: 'Nossos links', label: 'Abrir nossos links', on: active === 'radio', delay: 2.4, glint: [34, -52], box: [-60, -114, 122, 124], nameY: -120, onOpen: () => open('radio', visit(`/links?cena${carry}`)) },
+    caderno: { name: 'Caderno de sonhos', label: 'Abrir o Caderno de sonhos', on: active === 'caderno', delay: 0.6, glint: [-44, -40], box: [-72, -60, 170, 72], nameY: -64, onOpen: () => open('caderno', visit(`/links?aba=lista&cena${carry}`)) },
     mensageiro: { name: 'Um convite', label: 'Abrir o convite do mensageiro', on: active === 'convite', sent: Boolean(invite), delay: 1.4, glint: flying ? [-52, -118] : [-64, look.travel === 'pe' ? -86 : -124], box: [-90, look.travel === 'balao' ? -355 : -215, 180, look.travel === 'balao' ? 365 : 225], nameY: 34, onOpen: () => { setArrived(true); open('convite', () => setInvite({ origin: letterSpot() }), 660) } },
   }
   const art = (key, ink, night) => (key === 'radio' ? <Radio ink={ink} night={night} /> : key === 'caderno' ? <Notebook ink={ink} night={night} /> : key === 'mensageiro' ? <Messenger look={look} ink={ink} night={night} /> : <Thing id={key} ink={ink} night={night} />)

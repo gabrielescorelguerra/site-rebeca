@@ -100,7 +100,7 @@ function useField(width, narrow, mode, refs, quiet, onTick) {
   }, [width, narrow, mode, refs, quiet, onTick])
 }
 
-export default function PampaScene({ config, skyMode, vales, popping, hasLetter, onLetter, onGift, decor = [], home = false, tulips = true, overlay }) {
+export default function PampaScene({ config, skyMode, vales, popping, hasLetter, onLetter, onGift, decor = [], home = false, tulips = true, couple = 'all', overlay }) {
   const { ref, width: w, narrow } = useStage()
   const backLayer = useRef(null), frontLayer = useRef(null)
   const layers = useMemo(() => [backLayer, frontLayer], [])
@@ -112,7 +112,7 @@ export default function PampaScene({ config, skyMode, vales, popping, hasLetter,
   const sky = useMemo(() => skyAt(hour), [hour])
   const { ink, night, text } = sky
   // o cabeçalho e o título ficam fora do desenho, mas acompanham a cor do céu
-  useEffect(() => { ref.current?.closest('.nt-shell')?.style.setProperty('--sky-text', text) }, [ref, text])
+  useEffect(() => { ref.current?.closest('.nt-shell, .is-scene')?.style.setProperty('--sky-text', text) }, [ref, text])
   const letters = useMemo(() => constellation(config.initials), [config.initials])
   const unit = narrow ? Math.min(27, 250 / (letters.width || 1)) : 29
   const lx = narrow ? w * 0.56 - (letters.width * unit) / 2 : w * 0.845 - (letters.width * unit) / 2, ly = narrow ? 262 : 205
@@ -143,7 +143,7 @@ export default function PampaScene({ config, skyMode, vales, popping, hasLetter,
       {cast.filter(item => item.spot[layout][1] < front).map(renderAnimal)}
       {decor.filter(item => item[layout][1] < front).map(renderDecor)}
       {!home && <g transform={place(narrow ? [0.115, 806, 0.74] : [0.318, 786, 1.08])}><Tree ink={ink} night={night} /></g>}
-      <g transform={place(narrow ? [0.42, 812, 0.78] : [0.432, 796, 1.05])}><Couple ink={ink} night={night} /></g>
+      {(couple === 'all' || !narrow) && <g transform={place(narrow ? [0.42, 812, 0.78] : [0.432, 796, 1.05])}><Couple ink={ink} night={night} /></g>}
       {!home && <g transform={place(narrow ? [0.81, 786, 0.68] : [0.56, 778, 1])}><Fire ink={ink} night={night} /></g>}
       {cast.filter(item => item.spot[layout][1] >= front).map(renderAnimal)}
       {!home && <g transform={place(narrow ? [0.68, 868, 0.84] : [0.67, 854, 1.12])} className="np-tap" {...(hasLetter ? { ...tap(openLetter), 'aria-label': 'Levantar a cuia e abrir a cartinha' } : {})}>

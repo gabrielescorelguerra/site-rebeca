@@ -43,6 +43,8 @@ Registros antigos (campos soltos como `showActivities`, `activities`…) são co
 
 `/previa-inicio` mostra a cena dos pampas no lugar da página inicial, na hora real (`?hora=19.7` força outra; `?call=<id>` usa o mensageiro de um card guardado). A página `/` não muda. Caderno, radinho e mensageiro são os botões e estão sempre lá; os demais elementos (70, em `src/data/sceneItems.js`, desenhados em `src/components/home/SceneArt.jsx`) são ligados em Configurações → Início, um a um ou por ocasião, e arrastados em `?arrumar`. Ficam no registro `cena`, com posições separadas para telas largas e estreitas. A árvore só leva a `/natal` quando o Natal está ligado. O mensageiro de cada call fica no registro `mensageiro` de `planning_config`, separado das calls. Peças e fantasias em `src/data/messenger.js`, desenhos em `src/components/home/Messenger.jsx`.
 
+De dentro da prévia, o radinho abre `/links?cena` (cada link é uma seta de uma placa de estrada, com “Editar links” para o admin) e o caderno abre `/links?aba=lista&cena` (o mesmo caderno sobre uma toalha na grama). `cena` só vale para o admin; sem ele, `/links` continua como antes para todos.
+
 ## Natal (surpresa)
 
 A página `/natal` só aparece para ela quando ligada em Configurações. A configuração fica no registro `natal` de `planning_config` e cada vale em um registro `natal-vale-…`. Cada vale é baixado uma única vez (a condição vai no próprio update). Admin e modo de teste nunca gastam os vales. Como no resto do site, esconder a página não é proteção real.
