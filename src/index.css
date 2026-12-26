@@ -331,3 +331,11 @@ textarea.admin-input { resize: vertical; }
 .published-toolbar a { text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .splash-heart, .splash-dots i { animation: none; } }
 
+
+.links-editor .editor-card label { display: block; } .links-editor .editor-card label + label { margin-top: 16px; }
+@media (max-width: 600px) {
+  .links-grid { gap: 12px; }
+  .links-grid .relationship-card { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 16px; min-height: 0; padding: 18px 20px; }
+  .links-grid .relationship-card > * { margin: 0; grid-column: 2; } .links-grid .relationship-card > svg { grid-column: 1; grid-row: 1 / span 2; } .links-grid .relationship-card h2 { font-size: 22px; }
+  .links-grid .relationship-card > span { grid-column: 3; grid-row: 1 / span 2; font-size: 0; }
+}

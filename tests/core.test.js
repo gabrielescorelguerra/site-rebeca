@@ -8,6 +8,46 @@ import { templates } from '../src/data/templates.js'
 import { CALL_GROUPS, READY_CALLS, keepLink } from '../src/data/readyCalls.js'
 import { DESIGN, alignRects, artboardSize, autoArrange, boundsOf, distributeRects, ensureFrames, resizeRect, snapMove, stackOrder } from '../src/data/canvasLayout.js'
 import { patternOptions, patternStyle, shapeDefs, shapeStyle, variants, withAlpha } from '../src/data/visuals.js'
+import { backMatrix, foldAt } from '../src/utils/pageFold.js'
+import { bookmarkFor, bookmarkIndex, buildPages, packPages, resolvePage } from '../src/data/notebookPages.js'
+
+test('caderno: cada página enche até o rodapé e nada se perde', () => {
+  const list = Array.from({ length: 23 }, (_, i) => ({ id: `i${i}`, h: i % 3 ? 60 : 90 }))
+  const pages = packPages(list, item => item.h, 400, 520)
+  assert.deepEqual(pages.flat(), list)
+  pages.forEach((page, i) => assert.ok(page.reduce((sum, item) => sum + item.h, 0) <= (i ? 520 : 400)))
+  assert.deepEqual(packPages([], () => 60, 400, 520), [[]])
+  assert.equal(packPages([{ h: 900 }, { h: 60 }], item => item.h, 400, 520).length, 2)
+})
+
+test('caderno: adesivo e marcador continuam aparecendo quando as páginas mudam', () => {
+  const room = { ideas: 180, ideasMore: 180, year: 180, yearMore: 180 }
+  const ideas = Array.from({ length: 7 }, (_, i) => ({ id: `i${i}` }))
+  const make = height => buildPages({ ideas, lived: [], years: [2026], wide: false, heightOf: () => height, room })
+  const many = make(60), few = make(30)
+  assert.deepEqual(many.map(page => page.key), ['algum-dia', 'algum-dia-2', 'algum-dia-3', 'ano-2026'])
+  assert.equal(resolvePage(few, 'algum-dia-3'), 1)
+  assert.equal(resolvePage(few, 'ano-2024'), -1)
+  const mark = bookmarkFor(many[1])
+  assert.deepEqual(mark, { page: 'algum-dia-2', item: 'i3' })
+  assert.equal(bookmarkIndex(few, mark), 0)
+  assert.equal(bookmarkIndex(few, { page: 'algum-dia', item: null }), 0)
+  assert.equal(bookmarkIndex(few, null), -1)
+})
+
+test('caderno: a folha dobra sem esticar e termina deitada no lugar certo', () => {
+  const w = 500, h = 700
+  assert.equal(foldAt({ w, h, x: w, y: h }), null)
+  const end = foldAt({ w, h, x: -w, y: h })
+  assert.deepEqual(backMatrix(end, w, { shift: w }).map(v => Math.round(v) + 0), [1, 0, 0, 1, 0, 0])
+  assert.deepEqual(backMatrix(end, w, { mirrored: true }).map(v => Math.round(v) + 0), [1, 0, 0, 1, 0, 0])
+  const area = points => Math.abs(points.reduce((sum, p, i) => { const q = points[(i + 1) % points.length]; return sum + p.x * q.y - q.x * p.y }, 0)) / 2
+  for (const [x, y] of [[400, 600], [0, 300], [-300, 900], [200, -400]]) {
+    const fold = foldAt({ w, h, x, y })
+    assert.ok(Math.hypot(fold.x, fold.y - h) <= w + 0.01)
+    assert.ok(Math.abs(area(fold.front) + area(fold.folded) - w * h) < 1)
+  }
+})
 
 test('validLink aceita só http/https', () => {
   assert.equal(validLink('https://discord.com'), true)

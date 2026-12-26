@@ -72,7 +72,7 @@ function App() {
             type="button"
             onClick={handleLogout}
           >
-            logout
+            sair
           </button>
         )}
         </span>

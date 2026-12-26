@@ -1,18 +1,18 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { addItem, listItems, removeItem, updateItem } from '../data/bucketList'
-import { CATEGORIES, LEVELS, MAX_PHOTOS, categoryOf, counts, fromDateInput, pickIdea, roulettePool, toDateInput } from '../data/bucketIdeas'
-import { uploadImage } from '../data/media'
-import { addSticker, listStickers, pageKey, removeSticker, updateSticker } from '../data/bucketStickers'
-import { StickerLayer, StickerSheet } from './StickerLayer'
-import PaperLeaf from './PaperLeaf'
-import { applyLeaf, runLeaf } from '../utils/paperLeaf'
+import { CATEGORIES, counts, pickIdea, roulettePool } from '../data/bucketIdeas'
+import { addSticker, listStickers, removeSticker, updateSticker } from '../data/bucketStickers'
+import { bookmarkFor, bookmarkIndex, buildPages, resolvePage, yearOf } from '../data/notebookPages'
 import { loadBookmark, saveBookmark } from '../data/notebook'
+import { StickerLayer, StickerSheet } from './StickerLayer'
+import { Idea, Level, Memory, PhotoInHand } from './notebook/entries'
+import PaperSelect from './notebook/PaperSelect'
+import Ribbon from './notebook/Ribbon'
+import { createFold } from './notebook/createFold'
 import '../styles/bucket.css'
 
-const dateLabel = value => { const d = new Date(value); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '') }
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
-const yearOf = value => { const d = new Date(value); return Number.isNaN(d.getTime()) ? null : d.getFullYear() }
 // Posição no ano (0 a 1), para pôr o ponto na régua dos meses.
 const yearPosition = value => { const d = new Date(value); if (Number.isNaN(d.getTime())) return 0; const start = new Date(d.getFullYear(), 0, 1); const end = new Date(d.getFullYear() + 1, 0, 1); return Math.min(1, Math.max(0, (d - start) / (end - start))) }
 const narrow = () => window.matchMedia?.('(max-width: 860px)').matches
@@ -32,170 +32,16 @@ async function collapse(id) {
   await wait(400)
 }
 
-// Bolinha desenhada à mão (um círculo que não fecha direito) e o visto de caneta.
-const Ring = () => <svg viewBox="0 0 28 28" aria-hidden="true"><path className="bk-ring" d="M14.6 3.4c5.6.2 10.2 4.6 9.9 10.4-.3 5.9-5 10.4-10.8 10.2C7.9 23.8 3.6 19.4 3.7 13.6 3.8 8.4 7.7 4 13 3.6c1.5-.1 2.6.1 3.4.6" /><path className="bk-tick" pathLength="1" d="M8 14.6c1.3 1.1 2.6 2.6 3.7 4.3 2.2-4.6 6-9.4 11.8-13.6" /></svg>
-
-function Level({ value, onChange, label = 'Nível' }) {
-  return <div className="bk-level" role="radiogroup" aria-label={label}>
-    <span className="bk-field-name">{label}</span>
-    {LEVELS.map(level => <button key={level.value} type="button" role="radio" aria-checked={value === level.value} aria-label={`${level.value} de 5, ${level.label}`} className={level.value <= value ? 'on' : ''} onClick={() => onChange(level.value)} />)}
-    <span className="bk-level-name">{LEVELS.find(level => level.value === value)?.label}</span>
-  </div>
-}
-
-function PhotoEditor({ photos, onChange, onError }) {
-  const [uploading, setUploading] = useState(false)
-  const add = async files => {
-    const room = MAX_PHOTOS - photos.length
-    if (!files.length || room <= 0) return
-    setUploading(true)
-    try {
-      const urls = []
-      for (const file of [...files].slice(0, room)) urls.push(await uploadImage(file))
-      onChange([...photos, ...urls].slice(0, MAX_PHOTOS))
-    } catch (err) { onError(err.message || 'Não foi possível enviar a foto.') } finally { setUploading(false) }
-  }
-  return <div className="bk-edit-photos">
-    {photos.map((url, index) => <span key={url}><img src={url} alt={`Foto ${index + 1}`} /><button type="button" aria-label={`Remover foto ${index + 1}`} onClick={() => onChange(photos.filter(photo => photo !== url))}>×</button></span>)}
-    {photos.length < MAX_PHOTOS && <label className="bk-upload">{uploading ? 'Enviando…' : '+ foto'}<input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple disabled={uploading} onChange={event => { add(event.target.files); event.target.value = '' }} /></label>}
-  </div>
-}
-
-// "Fizemos": quando, como foi e fotos, tudo opcional, na própria linha.
-function CaptureForm({ item, onSubmit, onCancel, onError }) {
-  const [draft, setDraft] = useState({ date: toDateInput(item.doneAt), memory: item.memory, photos: item.photos })
-  const [busy, setBusy] = useState(false)
-  const set = patch => setDraft(current => ({ ...current, ...patch }))
-  const submit = async event => {
-    event.preventDefault()
-    setBusy(true)
-    await onSubmit(item, { done: true, doneAt: fromDateInput(draft.date) || new Date().toISOString(), memory: draft.memory.trim(), photos: draft.photos })
-    setBusy(false)
-  }
-  return <form className="bk-edit bk-capture" onSubmit={submit}>
-    <h3 className="bk-name"><span>{item.title}</span></h3>
-    <label>Quando<input type="date" required max={toDateInput()} value={draft.date} onChange={event => set({ date: event.target.value })} /></label>
-    <label>Como foi?<textarea rows={2} maxLength={1000} autoFocus placeholder="Uma frase para lembrar depois" value={draft.memory} onChange={event => set({ memory: event.target.value })} /></label>
-    <PhotoEditor photos={draft.photos} onChange={photos => set({ photos })} onError={onError} />
-    <div className="bk-edit-actions">
-      <button type="submit" className="bk-primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar'}</button>
-      <button type="button" className="bk-text-button" onClick={onCancel}>Agora não</button>
-    </div>
-  </form>
-}
-
-function EditForm({ item, onSubmit, onCancel, onRemove, onError }) {
-  const [draft, setDraft] = useState({ ...item, date: toDateInput(item.doneAt) })
-  const [busy, setBusy] = useState(false)
-  const set = patch => setDraft(current => ({ ...current, ...patch }))
-  const submit = async event => {
-    event.preventDefault()
-    if (!draft.title.trim()) { onError('Escreva um título para a ideia.'); return }
-    setBusy(true)
-    const patch = { title: draft.title.trim(), note: draft.note.trim(), category: draft.category, level: draft.level, memory: draft.memory.trim(), photos: draft.photos }
-    if (item.done) patch.doneAt = fromDateInput(draft.date) || item.doneAt
-    await onSubmit(item, patch)
-    setBusy(false)
-  }
-  return <form className="bk-edit" onSubmit={submit}>
-    <label>Título<input required maxLength={140} value={draft.title} onChange={event => set({ title: event.target.value })} /></label>
-    <label>Detalhes<textarea rows={2} maxLength={600} value={draft.note} onChange={event => set({ note: event.target.value })} /></label>
-    {item.done && <label>Quando aconteceu<input type="date" required max={toDateInput()} value={draft.date} onChange={event => set({ date: event.target.value })} /></label>}
-    <label>Lembrança<textarea rows={2} maxLength={1000} placeholder={item.done ? 'Como foi?' : 'Para escrever depois de fazer'} value={draft.memory} onChange={event => set({ memory: event.target.value })} /></label>
-    <label>Categoria<select value={draft.category} onChange={event => set({ category: event.target.value })}>{CATEGORIES.map(category => <option key={category.key} value={category.key}>{category.label}</option>)}</select></label>
-    <Level value={draft.level} onChange={level => set({ level })} />
-    <PhotoEditor photos={draft.photos} onChange={photos => set({ photos })} onError={onError} />
-    <div className="bk-edit-actions">
-      <button type="submit" className="bk-primary" disabled={busy}>{busy ? 'Salvando…' : 'Salvar'}</button>
-      <button type="button" className="bk-text-button" onClick={onCancel}>Cancelar</button>
-      <button type="button" className="bk-text-button danger" onClick={() => { if (window.confirm(`Excluir “${item.title}”?`)) onRemove(item) }}>Excluir</button>
-    </div>
-  </form>
-}
-
-const Meta = ({ item, who, date }) => <p className="bk-meta">{[date, categoryOf(item.category).label.toLowerCase(), who].filter(Boolean).join(' · ')}</p>
-
-function Idea({ item, index, who, mode, setMode, picked, flash, fx = '', handlers }) {
-  const close = () => setMode(null)
-  return <li id={`idea-${item.id}`} style={{ '--i': Math.min(index, 8) }} className={`bk-idea ${picked ? 'is-picked' : ''} ${flash ? 'is-flash' : ''} ${mode ? 'is-open' : ''} ${fx}`}>
-    {mode === 'capture' ? <CaptureForm item={item} onSubmit={handlers.finish} onCancel={close} onError={handlers.error} />
-      : mode === 'edit' ? <EditForm item={item} onSubmit={async (it, patch) => { if (await handlers.save(it.id, patch)) close() }} onCancel={close} onRemove={handlers.remove} onError={handlers.error} />
-        : <>
-          <button type="button" className="bk-check" aria-label={`Marcar como feita: ${item.title}`} title="Fizemos" onClick={() => setMode({ id: item.id, kind: 'capture' })}><Ring /></button>
-          <div className="bk-body">
-            <h3 className="bk-name"><span className="bk-ink">{item.title}</span></h3>
-            {item.note && <p className="bk-note">{item.note}</p>}
-            <Meta item={item} who={who} />
-            {item.photos.length > 0 && <ul className="bk-thumbs">{item.photos.map((url, i) => <li key={url}><button type="button" onClick={() => handlers.zoom({ url, item })} aria-label={`Ver foto ${i + 1} de ${item.title}`}><img src={url} alt="" loading="lazy" draggable="false" /></button></li>)}</ul>}
-          </div>
-          <div className="bk-actions">
-            <button type="button" className="bk-edit-link" aria-label={`Editar ${item.title}`} onClick={() => setMode({ id: item.id, kind: 'edit' })}>editar</button>
-          </div>
-        </>}
-  </li>
-}
-
-// Uma lembrança: a mesma linha das ideias, com data, frase e a foto pequena à direita.
-function Memory({ item, index, who, mode, setMode, arriving, fx = '', handlers }) {
-  const [main, ...rest] = item.photos
-  return <li id={`memory-${item.id}`} style={{ '--i': Math.min(index, 8) }} className={`bk-idea bk-moment ${arriving ? 'is-arriving' : ''} ${mode ? 'is-open' : ''} ${fx}`}>
-    {mode === 'edit' ? <EditForm item={item} onSubmit={async (it, patch) => { if (await handlers.save(it.id, patch)) setMode(null) }} onCancel={() => setMode(null)} onRemove={handlers.remove} onError={handlers.error} /> : <>
-      <button type="button" className="bk-check is-done" aria-label={`Desmarcar e voltar para a lista: ${item.title}`} title="Desmarcar" onClick={() => handlers.undo(item)}><Ring /></button>
-      <div className="bk-body">
-        <h3 className="bk-name"><span className="bk-strike">{item.title}</span></h3>
-        <Meta item={item} who={who} date={dateLabel(item.doneAt)} />
-        {item.memory && <p className="bk-quote-small">“{item.memory}”</p>}
-        {rest.length > 0 && <ul className="bk-thumbs">{rest.map((url, i) => <li key={url}><button type="button" onClick={() => handlers.zoom({ url, item })} aria-label={`Ver foto ${i + 2} de ${item.title}`}><img src={url} alt="" loading="lazy" draggable="false" /></button></li>)}</ul>}
-        <div className="bk-actions inline">
-          <button type="button" className="bk-edit-link" aria-label={`Editar ${item.title}`} onClick={() => setMode({ id: item.id, kind: 'edit' })}>editar</button>
-        </div>
-      </div>
-      {main && <button type="button" className="bk-photo bk-polaroid" onClick={() => handlers.zoom({ url: main, item })} aria-label={`Ver a foto de ${item.title}`}><img src={main} alt="" loading="lazy" draggable="false" /></button>}
-    </>}
-  </li>
-}
-
-// A foto "na mão": a polaroid sai da página, grande, com a legenda escrita embaixo. Toque para devolver.
-function PhotoInHand({ zoom, onClose }) {
-  const [leaving, setLeaving] = useState(false)
-  const close = useCallback(() => { setLeaving(true); window.setTimeout(onClose, reduceMotion() ? 0 : 320) }, [onClose])
-  useEffect(() => {
-    const onKey = event => { if (event.key === 'Escape') close() }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [close])
-  return createPortal(<div className={`bk bk-hand ${leaving ? 'is-leaving' : ''}`} role="dialog" aria-label={`Foto de ${zoom.item.title}`} onClick={close}>
-    <figure className="bk-hand-photo">
-      <img src={zoom.url} alt={`Foto de ${zoom.item.title}`} draggable="false" />
-      <figcaption>{zoom.item.title}{zoom.item.doneAt ? <small>{dateLabel(zoom.item.doneAt)}</small> : null}</figcaption>
-    </figure>
-    <button type="button" className="bk-hand-close" onClick={close}>devolver para o caderno</button>
-  </div>, document.body)
-}
-
-// Quantas linhas cabem numa página (o caderno tem altura fixa; o resto vai para a próxima página).
-const CAPACITY = { wide: { ideasFirst: 4, ideas: 6, yearFirst: 3, year: 4 }, narrow: { ideasFirst: 3, ideas: 4, yearFirst: 2, year: 3 } }
-const chunk = (list, first, rest) => {
-  const out = [list.slice(0, first)]
-  for (let i = first; i < list.length; i += rest) out.push(list.slice(i, i + rest))
-  return out
-}
-// Monta a sequência de páginas: primeiro "Algum dia…", depois um ano por vez, do mais recente ao mais antigo.
-function buildPages({ ideas, lived, years, wide }) {
-  const cap = wide ? CAPACITY.wide : CAPACITY.narrow
-  const pages = chunk(ideas, cap.ideasFirst, cap.ideas).map((part, i) => ({ type: 'ideas', n: i + 1, items: part, key: pageKey('algum-dia', i + 1) }))
-  for (const year of years) {
-    const ofYear = lived.filter(item => yearOf(item.doneAt) === year)
-    chunk(ofYear, cap.yearFirst, cap.year).forEach((part, i) => pages.push({ type: 'year', year, n: i + 1, items: part, total: ofYear.length, key: pageKey(year, i + 1) }))
-  }
-  if (wide && pages.length % 2) pages.push({ type: 'blank', n: 1, items: [], key: 'em-branco' })
-  return pages
-}
+const FILTERS = [['', 'Tudo'], ...CATEGORIES.map(entry => [entry.key, entry.label])]
 const pageOf = (pages, id) => pages.findIndex(page => page.items.some(item => item.id === id))
+const byline = (me, item) => (item.author === me ? 'ideia sua' : me === 'admin' ? 'ideia dela' : 'ideia dele')
+const NOTHING = { save: () => {}, finish: () => {}, undo: () => {}, remove: () => {}, error: () => {}, zoom: () => {} }
+// Antes da primeira medição (um instante), valores aproximados.
+const GUESS = { heights: {}, room: { ideas: 480, ideasMore: 540, year: 400, yearMore: 540 } }
 
 export default function BucketList({ role }) {
   const me = role === 'admin' ? 'admin' : 'user'
-  const who = item => (item.author === me ? 'ideia sua' : me === 'admin' ? 'ideia dela' : 'ideia dele')
+  const who = item => byline(me, item)
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -206,7 +52,9 @@ export default function BucketList({ role }) {
   const [active, setActive] = useState(null)
   const [arrived, setArrived] = useState(null)
   const [at, setAt] = useState(0)
-  const [turn, setTurn] = useState(null)
+  const [jump, setJump] = useState(null)
+  const [metrics, setMetrics] = useState(GUESS)
+  const [fold] = useState(createFold)
   const [wide, setWide] = useState(() => !narrow())
   const [cover, setCover] = useState(() => (wasOpened() ? 'open' : 'closed'))
   const [stickers, setStickers] = useState([])
@@ -219,13 +67,10 @@ export default function BucketList({ role }) {
   const [erasing, setErasing] = useState(null)
   const [rubbing, setRubbing] = useState(null)
   const [bookmark, setBookmark] = useState(null)
-  const [ribbonDraft, setRibbonDraft] = useState(null)
-  const [bookSize, setBookSize] = useState({ w: 0, h: 0 })
   const gesture = useRef(null)
   const dragged = useRef(false)
-  const leafEl = useRef(null)
-  const stopLeaf = useRef(null)
   const bookEl = useRef(null)
+  const measureEl = useRef(null)
   const [draw, setDraw] = useState({ running: false, scan: null, chosen: null, maxLevel: 5 })
   const timer = useRef(null)
   const typer = useRef(null)
@@ -234,13 +79,29 @@ export default function BucketList({ role }) {
   const load = useCallback(() => listItems().then(list => { setItems(list); setError('') }).catch(err => { console.error(err); setError('Não foi possível carregar a lista. Confira se a tabela bucket_items existe no Supabase.'); setItems(current => current ?? []) }), [])
   const loadStickers = useCallback(() => listStickers().then(setStickers).catch(err => console.error(err)), [])
   useEffect(() => { load(); loadStickers(); loadBookmark().then(setBookmark).catch(err => console.error(err)) }, [load, loadStickers])
-  useEffect(() => {
-    const el = bookEl.current
-    if (!el || typeof ResizeObserver === 'undefined') return undefined
-    const observer = new ResizeObserver(([entry]) => setBookSize({ w: entry.contentRect.width, h: entry.contentRect.height }))
-    observer.observe(el)
+  // Mede a escrita de verdade (numa folha escondida) para saber quantas linhas cabem em cada página.
+  useLayoutEffect(() => {
+    const el = measureEl.current
+    if (!el) return undefined
+    const measure = () => {
+      const sheet = el.querySelector('.bk-page-sheet')
+      if (!sheet?.offsetHeight) return
+      const css = window.getComputedStyle(sheet)
+      const free = sheet.clientHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom) - el.querySelector('.bk-folio').offsetHeight
+      const lh = parseFloat(window.getComputedStyle(el.querySelector('.bk-page-body')).getPropertyValue('--lh')) || 30
+      const room = {}
+      for (const head of el.querySelectorAll('[data-head]')) room[head.dataset.head] = Math.floor((free - head.offsetHeight) / lh) * lh
+      const heights = {}
+      for (const row of el.querySelectorAll('[data-row]')) heights[row.dataset.row] = row.offsetHeight
+      const next = { heights, room }
+      setMetrics(current => (JSON.stringify(current) === JSON.stringify(next) ? current : next))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return undefined
+    const observer = new ResizeObserver(measure)
+    for (const node of el.querySelectorAll('.bk-page-sheet, .bk-ideas')) observer.observe(node)
     return () => observer.disconnect()
-  }, [])
+  }, [items, wide])
   useEffect(() => {
     const media = window.matchMedia?.('(max-width: 860px)')
     if (!media) return undefined
@@ -257,8 +118,8 @@ export default function BucketList({ role }) {
   useEffect(() => {
     const onVisible = () => { if (document.visibilityState === 'visible') { load(); loadStickers() } }
     document.addEventListener('visibilitychange', onVisible)
-    return () => { document.removeEventListener('visibilitychange', onVisible); window.clearInterval(timer.current); window.clearInterval(typer.current); window.clearTimeout(noticeTimer.current); stopLeaf.current?.() }
-  }, [load, loadStickers])
+    return () => { document.removeEventListener('visibilitychange', onVisible); window.clearInterval(timer.current); window.clearInterval(typer.current); window.clearTimeout(noticeTimer.current); fold.clear() }
+  }, [load, loadStickers, fold])
 
   const flash = text => { setNotice(text); window.clearTimeout(noticeTimer.current); noticeTimer.current = window.setTimeout(() => setNotice(''), 4000) }
   const fail = text => { setError(text); setNotice('') }
@@ -272,10 +133,9 @@ export default function BucketList({ role }) {
     const found = [...new Set(list.filter(item => item.done).map(item => yearOf(item.doneAt)).filter(Boolean))].sort((a, b) => b - a)
     return found.length ? found : [new Date().getFullYear()]
   }
-  const pagesFor = list => buildPages({ ideas: ideasOf(list), lived: livedOf(list), years: yearsOf(list), wide })
-  const pages = pagesFor(all)
   const ideas = ideasOf(all)
   const years = yearsOf(all)
+  const pages = buildPages({ ideas, lived: livedOf(all), years, wide, room: metrics.room, heightOf: item => metrics.heights[`${item.done ? 'd' : 'i'}-${item.id}`] ?? 90 })
   const thisYear = new Date().getFullYear()
   const last = pages.length - 1
   const here = Math.min(at, last)
@@ -283,79 +143,104 @@ export default function BucketList({ role }) {
   const pool = roulettePool(all, { maxLevel: draw.maxLevel, category })
 
   // ----- virar a página -----
-  // "Folha" = página dupla no computador, página única no celular. A folha que vira é de papel
-  // (PaperLeaf): curva no meio do caminho. Clique, abas, teclado e o dedo usam o mesmo motor.
+  // "Folha" = página dupla no computador, página única no celular. A página de verdade dobra (createFold);
+  // a que aparece embaixo e o verso são as vizinhas, que já ficam prontas e escondidas.
   const sheet = wide ? spread : here
   const lastSheet = wide ? Math.floor(last / 2) : last
   const sheetOf = index => (wide ? Math.floor(index / 2) : index)
-  const finishTurn = (current, done) => { stopLeaf.current = null; if (done) setAt(current.target); setTurn(null) }
-  const goTo = (index, total = pages.length) => {
-    const target = Math.max(0, Math.min(index, total - 1))
-    const from = sheet, to = sheetOf(target)
-    if (turn) return
-    setPicked(null)
-    if (from === to || reduceMotion()) { setAt(target); return }
-    setActive(null)
-    setTurn({ dir: to > from ? 'forward' : 'back', from, to, target, mode: 'auto' })
+  const closed = cover !== 'open'
+  const turnTo = (to, target, corner = 'bottom') => {
+    const forward = to > sheet
+    const key = index => pages[index]?.key
+    const roles = wide
+      ? forward ? { front: key(sheet * 2 + 1), back: key(to * 2), under: key(to * 2 + 1) } : { front: key(sheet * 2), back: key(to * 2 + 1), under: key(to * 2) }
+      : forward ? { front: key(sheet), back: 'verso', under: key(to) } : { front: key(to), back: 'verso', under: key(sheet) }
+    const box = bookEl.current
+    return { id: `${sheet}>${to}`, roles, wide, corner, w: wide ? box.clientWidth / 2 : box.clientWidth, h: box.clientHeight, mirrored: wide && !forward, reverse: !wide && !forward,
+      commit: () => { flushSync(() => { setAt(target); setJump(null); setActive(null) }); jump?.done?.() } }
   }
-  const step = delta => goTo(wide ? (spread + delta) * 2 : here + delta)
-  // A folha automática (clique/abas/teclado) anda sozinha assim que aparece.
+  // Vai até uma página (número) ou até a página onde está uma ideia (id); resolve quando chegar.
+  // (espera um quadro: se a lista acabou de mudar, as páginas são medidas de novo antes)
+  const goTo = async goal => { fold.flush(); setPicked(null); await new Promise(window.requestAnimationFrame); return new Promise(done => { setJump({ goal, done }) }) }
+  const step = delta => { fold.flush(); setJump(current => (current ? current : { step: delta })) }
   useEffect(() => {
-    if (!turn || turn.mode !== 'auto') return undefined
-    const forward = turn.dir === 'forward'
-    stopLeaf.current = runLeaf(() => leafEl.current, turn.dir, forward ? 0 : 1, forward ? 1 : 0, wide ? 1000 : 760, () => finishTurn(turn, true))
-    return () => stopLeaf.current?.()
-  }, [turn]) // eslint-disable-line react-hooks/exhaustive-deps
-  const attachLeaf = useCallback(el => { leafEl.current = el; if (el && turn) applyLeaf(el, turn.dir === 'forward' ? 0 : 1, turn.dir) }, [turn])
+    if (!jump || closed) return
+    const wanted = jump.step ? (sheet + jump.step) * (wide ? 2 : 1) : typeof jump.goal === 'string' ? pageOf(pages, jump.goal) : jump.goal
+    const target = wanted < 0 ? here : Math.min(wanted, last)
+    const to = Math.min(sheetOf(target), lastSheet)
+    if (to === sheet || wanted < 0 || reduceMotion()) { window.requestAnimationFrame(() => { if (wanted >= 0) setAt(target); setJump(null); jump.done?.() }); return }
+    fold.begin(turnTo(to, target))
+    fold.release(true, { ms: wide ? 780 : 620, lift: bookEl.current.clientHeight * (wide ? 0.13 : 0.1), ease: fold.smooth })
+  }, [jump]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ----- puxar a página com o dedo/mouse -----
-  // O ponto que você segurou fica sob o dedo; ao soltar, passou da metade (ou foi um peteleco) = vira; senão volta.
-  const blocked = target => target.closest('button:not(.bk-corner-turn), a, input, textarea, select, label, .bk-sticker, .bk-edit, .bk-controls, .bk-note-card, .bk-ribbon')
+  // O canto acompanha o dedo; ao soltar, passou de um tanto (ou foi um peteleco) = vira; senão volta.
+  const blocked = target => target.closest('input, textarea, select, label, .bk-sticker, .bk-edit, .bk-controls, .bk-note-card, .bk-ribbon, .bk-select, .bk-cover-leaf')
   const pullStart = event => {
-    if (closed || turn || event.button > 0 || blocked(event.target)) return
-    const page = event.target.closest('.bk-left, .bk-right, .bk-single')
-    if (!page) return
-    const rect = event.currentTarget.getBoundingClientRect()
-    const side = page.classList.contains('bk-left') ? 'left' : page.classList.contains('bk-right') ? 'right' : 'single'
-    const origin = wide ? rect.left + rect.width / 2 : rect.left
-    const half = wide ? rect.width / 2 : rect.width
-    gesture.current = { x0: event.clientX, y0: event.clientY, side, origin, half, reach: Math.max(0.3, Math.min(1, Math.abs(event.clientX - origin) / half)), started: false, id: event.pointerId, el: event.currentTarget, last: [event.clientX, performance.now()], vx: 0, p: 0 }
     dragged.current = false
+    if (closed || fold.busy() || event.button > 0 || !event.isPrimary || blocked(event.target)) return
+    const rect = event.currentTarget.getBoundingClientRect()
+    const side = !wide ? 'single' : event.clientX < rect.left + rect.width / 2 ? 'left' : 'right'
+    gesture.current = { x0: event.clientX, y0: event.clientY, rect, side, id: event.pointerId, el: event.currentTarget, last: [event.clientX, performance.now()], vx: 0 }
   }
   const pullMove = event => {
     const g = gesture.current
-    if (!g) return
+    if (!g) { hover(event); return }
+    if (event.pointerId !== g.id) return
     const dx = event.clientX - g.x0, dy = event.clientY - g.y0
     const now = performance.now()
-    g.vx = (event.clientX - g.last[0]) / Math.max(now - g.last[1], 1); g.last = [event.clientX, now]
-    if (!g.started) {
-      if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) { if (Math.abs(dy) > 14) gesture.current = null; return }
-      const dir = dx < 0 && g.side !== 'left' ? 'forward' : dx > 0 && g.side !== 'right' ? 'back' : null
-      if (!dir || (dir === 'forward' && sheet >= lastSheet) || (dir === 'back' && sheet <= 0)) { gesture.current = null; return }
-      const to = sheet + (dir === 'forward' ? 1 : -1)
-      g.dir = dir; g.started = true; g.p = dir === 'forward' ? 0 : 1; dragged.current = true
+    if (now - g.last[1] > 12) { g.vx = 0.6 * ((event.clientX - g.last[0]) / (now - g.last[1])) + 0.4 * g.vx; g.last = [event.clientX, now] }
+    const w = wide ? g.rect.width / 2 : g.rect.width, h = g.rect.height
+    if (!g.dir) {
+      if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { gesture.current = null; return }
+      if (Math.abs(dx) < 8) return
+      const dir = dx < 0 && g.side !== 'left' ? 1 : dx > 0 && g.side !== 'right' ? -1 : 0
+      if (!dir || sheet + dir < 0 || sheet + dir > lastSheet) { gesture.current = null; return }
+      g.dir = dir
+      g.y = (g.y0 - g.rect.top) / h
+      g.corner = g.y < 0.4 ? 'top' : 'bottom'
+      dragged.current = true
       g.el.setPointerCapture?.(g.id)
       document.body.classList.add('bk-dragging')
-      setPicked(null); setActive(null)
-      setTurn({ dir, from: sheet, to, target: wide ? to * 2 : to, mode: 'drag' })
+      setPicked(null)
+      const to = sheet + dir
+      fold.begin(turnTo(to, wide ? to * 2 : to, g.corner))
     }
-    if (!wide && g.dir === 'back') g.p = Math.max(0, Math.min(1, 1 - dx / (g.half * 0.9)))
-    else g.p = Math.acos(Math.max(-1, Math.min(1, (event.clientX - g.origin) / (g.reach * g.half)))) / Math.PI
-    applyLeaf(leafEl.current, g.p, g.dir)
+    let x
+    if (wide) {
+      // o ponto que você segurou continua embaixo do mouse
+      const from = g.rect.left + w
+      const grab = Math.max(w * 0.35, Math.abs(g.x0 - from))
+      x = (w * (event.clientX - from) * g.dir) / grab
+    } else x = g.dir > 0 ? w + dx * 1.6 : -w + dx * 1.9
+    const tilt = Math.min(1, Math.abs(g.y - 0.5) * 2)
+    const lifted = Math.sin(Math.PI * Math.min(1, Math.max(0, (w - x) / (2 * w)))) * h * 0.14 * tilt
+    const cy = g.corner === 'top' ? 0 : h
+    fold.follow(x, cy + (g.corner === 'top' ? lifted : -lifted) + Math.max(-h * 0.3, Math.min(h * 0.3, dy)) * 0.6)
   }
-  const pullEnd = () => {
+  const pullEnd = event => {
     const g = gesture.current
     gesture.current = null
     document.body.classList.remove('bk-dragging')
-    if (!g?.started || !turn) return
-    const forward = g.dir === 'forward'
-    // passou da metade, ou deu um peteleco depois de já ter levantado um pouco a folha
-    const done = forward ? g.p > 0.45 || (g.vx < -0.6 && g.p > 0.12) : g.p < 0.55 || (g.vx > 0.6 && g.p < 0.88)
-    const end = forward ? (done ? 1 : 0) : (done ? 0 : 1)
-    const current = turn
-    stopLeaf.current = runLeaf(() => leafEl.current, g.dir, g.p, end, reduceMotion() ? 0 : 260 + 520 * Math.abs(end - g.p), () => finishTurn(current, done))
+    if (!g?.dir) return
+    const flick = event.type === 'pointerup' && performance.now() - g.last[1] < 90 ? -g.vx * g.dir : 0
+    const gone = !wide && g.dir < 0 ? 1 - fold.progress() : fold.progress()
+    fold.letGo(event.type === 'pointerup' && flick > -0.35 && (gone > (wide ? 0.3 : 0.2) || flick > 0.3))
   }
-  const cornerTurn = delta => { if (dragged.current) { dragged.current = false; return } step(delta) }
+  // arrastar por cima de uma foto ou da bolinha vira a página, não aperta o botão
+  const swallow = event => { if (dragged.current) { dragged.current = false; event.preventDefault(); event.stopPropagation() } }
+  // o canto de baixo: chegando perto com o mouse ele levanta; clicando, vira
+  const cornerAt = event => {
+    const rect = bookEl.current.getBoundingClientRect()
+    if (rect.bottom - event.clientY > 64 || event.clientY > rect.bottom) return 0
+    return rect.right - event.clientX < 64 && sheet < lastSheet ? 1 : event.clientX - rect.left < 64 && sheet > 0 ? -1 : 0
+  }
+  const hover = event => {
+    if (event.pointerType !== 'mouse' || event.buttons || !wide || closed || jump || reduceMotion()) return
+    const side = event.type === 'pointerleave' ? 0 : cornerAt(event)
+    if (side) fold.peek(turnTo(sheet + side, (sheet + side) * 2)); else fold.unpeek()
+  }
+  const clickCorner = event => { if (!closed && event.target === event.currentTarget) { const side = cornerAt(event); if (side) step(side) } }
   useEffect(() => {
     if (cover !== 'open') return undefined
     const onKey = event => {
@@ -410,11 +295,8 @@ export default function BucketList({ role }) {
       await collapse(`idea-${item.id}`)
       const next = all.map(entry => (entry.id === item.id ? updated : entry))
       setStriking(null); setItems(next); setError('')
-      const nextPages = pagesFor(next)
-      const target = pageOf(nextPages, item.id)
-      const turns = target >= 0 && sheetOf(target) !== sheet
-      if (turns) goTo(target, nextPages.length)
-      window.setTimeout(() => setArrived(item.id), turns && !reduceMotion() ? (wide ? 1050 : 800) : 60)
+      await goTo(item.id)
+      setArrived(item.id)
       window.setTimeout(() => setArrived(current => (current === item.id ? null : current)), 5200)
       flash('Riscada!')
     } catch (err) { console.error(err); setStriking(null); fail('Não foi possível guardar. Tente de novo.') }
@@ -474,129 +356,97 @@ export default function BucketList({ role }) {
       if (ticks >= 16) { window.clearInterval(timer.current); land(pick) } else setDraw(current => ({ ...current, scan: pool[ticks % pool.length].title }))
     }, 85)
   }
-  const openCapture = item => {
-    const target = pageOf(pages, item.id)
-    if (target >= 0) goTo(target)
-    window.setTimeout(() => setActive({ id: item.id, kind: 'capture' }), target >= 0 && sheetOf(target) !== sheet ? 1060 : 0)
-  }
+  const openCapture = async item => { await goTo(item.id); setActive({ id: item.id, kind: 'capture' }) }
   const openCover = () => {
     rememberOpened()
     if (reduceMotion()) { setCover('open'); return }
     setCover('opening')
-    window.setTimeout(() => setCover('open'), narrow() ? 650 : 1250)
+    window.setTimeout(() => setCover('open'), narrow() ? 950 : 1250)
   }
 
   const open = form.title.trim().length > 0
-  const closed = cover !== 'open'
   const tabs = [{ label: 'Algum dia', index: 0 }, ...years.map(year => ({ label: String(year), index: pages.findIndex(page => page.type === 'year' && page.year === year) }))]
   const tabOn = tab => { const page = pages[here]; return tab.index === 0 ? page?.type === 'ideas' : page?.type === 'year' && String(page.year) === tab.label }
 
-  // O conteúdo de uma página. "still" = cópia sem interação (na folha que está virando).
-  const renderPage = (page, index, still = false, side = 'single') => {
-    if (!page) return null
-    const layer = <StickerLayer page={page.key} stickers={stickers} selected={still ? null : picked} fresh={still ? null : fresh} onSelect={setPicked} onChange={changeSticker} onRemove={dropSticker} still={still} />
-    const prev = index > 0 && side !== 'right'
-    const next = index < last && side !== 'left'
-    const nav = <footer className="bk-folio">
-      <i className="bk-page-no">{index + 1}</i>
-      {prev && <button type="button" className="bk-corner-turn prev" tabIndex={still ? -1 : 0} onClick={() => cornerTurn(-1)} aria-label="Página anterior" title="Puxe ou toque para voltar"><span aria-hidden="true" /></button>}
-      {next && <button type="button" className="bk-corner-turn next" tabIndex={still ? -1 : 0} onClick={() => cornerTurn(1)} aria-label="Próxima página" title="Puxe ou toque para virar"><span aria-hidden="true" /></button>}
-    </footer>
-    if (page.type === 'blank') return <><div className="bk-blank" aria-hidden="true"><p>continua…</p></div>{nav}{layer}</>
-    if (page.type === 'ideas') return <>
-      {page.n === 1 ? <>
-        <header className="bk-page-head">
-          <h2 id={still ? undefined : 'bk-todo-title'}>Algum dia… <small>{items === null ? '' : `${ideas.length} ${ideas.length === 1 ? 'ideia' : 'ideias'}`}</small></h2>
-          <label className="bk-filter"><span className="sr-only">Categoria</span><select tabIndex={still ? -1 : 0} value={category} onChange={event => { setCategory(event.target.value); setAt(0) }}><option value="">Tudo</option>{CATEGORIES.map(entry => <option key={entry.key} value={entry.key}>{entry.label}</option>)}</select></label>
-        </header>
-        <form className={`bk-compose ${open ? 'is-open' : ''}`} onSubmit={submit}>
-          <div className="bk-field">
-            <label htmlFor={still ? undefined : 'bk-new'} className="sr-only">Nova ideia</label>
-            <input id={still ? undefined : 'bk-new'} tabIndex={still ? -1 : 0} className="bk-compose-input" maxLength={140} autoComplete="off" placeholder="Eu quero…" value={form.title} onChange={event => { window.clearInterval(typer.current); setForm({ ...form, title: event.target.value }) }} />
-            <button type="button" tabIndex={still ? -1 : 0} className="bk-text-button bk-suggest" onClick={suggest} title="Sugerir uma ideia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" /></svg>Sugerir</button>
-          </div>
-          <div className="bk-controls"><div className="bk-controls-inner">
-            <div className="bk-cats" role="radiogroup" aria-label="Categoria">
-              {CATEGORIES.map(entry => <button key={entry.key} type="button" role="radio" aria-checked={form.category === entry.key} onClick={() => setForm({ ...form, category: entry.key })}>{entry.label}</button>)}
-            </div>
-            <div className="bk-compose-row"><Level value={form.level} onChange={level => setForm({ ...form, level })} /><button type="submit" className="bk-primary" disabled={adding}>{adding ? 'Adicionando…' : 'Adicionar'}</button></div>
-          </div></div>
-        </form>
-      </> : <header className="bk-page-head small"><h2>Algum dia… <small>continuação</small></h2></header>}
-      <div className="bk-page-body">
-        {items === null ? <p className="bk-empty">Abrindo o caderno…</p>
-          : page.items.length ? <ul className={`bk-ideas ${draw.chosen ? 'has-pick' : ''}`}>{page.items.map((item, i) => <Idea key={item.id} item={item} index={i} who={who(item)} mode={!still && active?.id === item.id ? active.kind : null} setMode={setActive} picked={draw.chosen?.id === item.id} flash={false} fx={still ? '' : [written === item.id && 'is-written', striking === item.id && 'is-striking', rubbing === item.id && 'is-rubbing'].filter(Boolean).join(' ')} handlers={handlers} />)}</ul>
-            : <p className="bk-empty">{all.length ? 'Nada por aqui com esse filtro.' : 'Página em branco. Escreva a primeira ideia.'}</p>}
+  // as linhas que são medidas só mudam quando a lista muda
+  const measured = useMemo(() => {
+    const row = item => { const Row = item.done ? Memory : Idea; return <div key={item.id} data-row={`${item.done ? 'd' : 'i'}-${item.id}`}><Row ghost item={item} who={byline(me, item)} handlers={NOTHING} /></div> }
+    return <><ul className="bk-ideas">{(items || []).filter(item => !item.done).map(row)}</ul><ul className="bk-ideas bk-memories">{(items || []).filter(item => item.done).map(row)}</ul></>
+  }, [items, me])
+
+  // Os adesivos e o marcador ficam na página em que foram postos; se ela deixou de existir, na última da seção.
+  const shown = stickers.map(sticker => { const index = resolvePage(pages, sticker.page); return index >= 0 ? { ...sticker, page: pages[index].key } : sticker })
+  const markIndex = bookmarkIndex(pages, bookmark)
+  const mark = async page => {
+    const next = bookmarkFor(page), before = bookmark
+    setBookmark(next)
+    try { await saveBookmark(next); flash(next ? 'Página marcada.' : 'Marcador tirado.') } catch (err) { console.error(err); setBookmark(before); fail('Não foi possível guardar o marcador.') }
+  }
+  // Uma fitinha por folha: no computador fica junto da lombada, na página marcada ou na da direita.
+  const ribbon = index => {
+    const mine = markIndex >= 0 && markIndex === index
+    if (wide && !mine && (index % 2 === 0 || markIndex === index - 1)) return null
+    const target = pages[index].type === 'blank' ? pages[index - 1] : pages[index]
+    return <Ribbon laid={mine} away={markIndex >= 0 && !mine ? markIndex + 1 : 0} onMark={() => mark(target)} onClear={() => mark(null)} onGo={() => goTo(markIndex)} />
+  }
+
+  const ideasHead = <>
+    <header className="bk-page-head">
+      <h2>Algum dia… <small>{items === null ? '' : `${ideas.length} ${ideas.length === 1 ? 'ideia' : 'ideias'}`}</small></h2>
+      <PaperSelect label="Categoria" value={category} options={FILTERS} onChange={value => { setCategory(value); setAt(0) }} />
+    </header>
+    <form className={`bk-compose ${open ? 'is-open' : ''}`} onSubmit={submit}>
+      <div className="bk-field">
+        <input aria-label="Nova ideia" className="bk-compose-input" maxLength={140} autoComplete="off" enterKeyHint="done" placeholder="Eu quero…" value={form.title} onChange={event => { window.clearInterval(typer.current); setForm({ ...form, title: event.target.value }) }} />
+        <button type="button" className="bk-text-button bk-suggest" onClick={suggest} title="Sugerir uma ideia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" /></svg>Sugerir</button>
       </div>
-      {nav}{layer}
-    </>
-    return <>
-      {page.n === 1 ? <>
-        <header className="bk-year-head"><h2><span className="bk-year">{page.year}</span><small>{page.total} {page.total === 1 ? 'riscada' : 'riscadas'}{page.year === thisYear ? ' este ano' : ''}</small></h2></header>
-        <div className="bk-ruler" aria-hidden="true">
-          <ol>{MONTHS.map(month => <li key={month}>{month}</li>)}</ol>
-          <div className="bk-ruler-line">
-            {livedOf(all).filter(item => yearOf(item.doneAt) === page.year).map(item => <button type="button" tabIndex={-1} key={item.id} className="bk-ruler-dot" style={{ left: `${yearPosition(item.doneAt) * 100}%` }} title={item.title} onClick={() => goTo(pageOf(pages, item.id))} />)}
-            {page.year === thisYear && <span className="bk-ruler-now" style={{ left: `${yearPosition(new Date().toISOString()) * 100}%` }}>hoje</span>}
-          </div>
+      <div className="bk-controls"><div className="bk-controls-inner">
+        <div className="bk-cats" role="radiogroup" aria-label="Categoria">
+          {CATEGORIES.map(entry => <button key={entry.key} type="button" role="radio" aria-checked={form.category === entry.key} onClick={() => setForm({ ...form, category: entry.key })}>{entry.label}</button>)}
         </div>
-      </> : <header className="bk-page-head small"><h2>{page.year} <small>continuação</small></h2></header>}
-      <div className="bk-page-body">
-        {page.items.length ? <ul className="bk-ideas bk-memories">{page.items.map((item, i) => <Memory key={item.id} item={item} index={i} who={who(item)} mode={!still && active?.id === item.id ? active.kind : null} setMode={setActive} arriving={!still && arrived === item.id} fx={still ? '' : [erasing === item.id && 'is-erasing', rubbing === item.id && 'is-rubbing'].filter(Boolean).join(' ')} handlers={handlers} />)}</ul>
-          : <p className="bk-empty soft">Nada riscado em {page.year} ainda. Quando vocês fizerem a primeira, ela aparece aqui, com foto e tudo.</p>}
+        <div className="bk-compose-row"><Level value={form.level} onChange={level => setForm({ ...form, level })} /><button type="submit" className="bk-primary" disabled={adding}>{adding ? 'Adicionando…' : 'Adicionar'}</button></div>
+      </div></div>
+    </form>
+  </>
+  const smallHead = title => <header className="bk-page-head small"><h2>{title}</h2></header>
+  const yearHead = (year, count) => <>
+    <header className="bk-year-head"><h2><span className="bk-year">{year}</span><small>{count} {count === 1 ? 'riscada' : 'riscadas'}{year === thisYear ? ' este ano' : ''}</small></h2></header>
+    <div className="bk-ruler" aria-hidden="true">
+      <ol>{MONTHS.map(month => <li key={month}>{month}</li>)}</ol>
+      <div className="bk-ruler-line">
+        {livedOf(all).filter(item => yearOf(item.doneAt) === year).map(item => <button type="button" tabIndex={-1} key={item.id} className="bk-ruler-dot" style={{ left: `${yearPosition(item.doneAt) * 100}%` }} title={item.title} onClick={() => goTo(item.id)} />)}
+        {year === thisYear && <span className="bk-ruler-now" style={{ left: `${yearPosition(new Date().toISOString()) * 100}%` }}>hoje</span>}
       </div>
-      {nav}{layer}
+    </div>
+  </>
+  const marks = (...names) => names.filter(Boolean).join(' ')
+  const modeOf = item => (active?.id === item.id ? active.kind : null)
+
+  const renderPage = (page, index) => {
+    const prev = index > 0 && !(wide && index % 2)
+    const next = index < last && !(wide && index % 2 === 0)
+    const head = page.type === 'ideas' ? (page.n === 1 ? ideasHead : smallHead('Algum dia…')) : page.type === 'year' ? (page.n === 1 ? yearHead(page.year, page.total) : smallHead(page.year)) : null
+    return <>
+      {head}
+      <div className="bk-page-body">
+        {page.type === 'ideas' && (items === null ? <p className="bk-empty">Abrindo o caderno…</p>
+          : page.items.length ? <ul className={`bk-ideas ${draw.chosen ? 'has-pick' : ''}`}>{page.items.map((item, i) => <Idea key={item.id} item={item} index={i} who={who(item)} mode={modeOf(item)} setMode={setActive} picked={draw.chosen?.id === item.id} fx={marks(written === item.id && 'is-written', striking === item.id && 'is-striking', rubbing === item.id && 'is-rubbing')} handlers={handlers} />)}</ul>
+            : <p className="bk-empty">{all.length ? 'Nada por aqui com esse filtro.' : 'Página em branco. Escreva a primeira ideia.'}</p>)}
+        {page.type === 'year' && (page.items.length ? <ul className="bk-ideas bk-memories">{page.items.map((item, i) => <Memory key={item.id} item={item} index={i} who={who(item)} mode={modeOf(item)} setMode={setActive} arriving={arrived === item.id} fx={marks(erasing === item.id && 'is-erasing', rubbing === item.id && 'is-rubbing')} handlers={handlers} />)}</ul>
+          : <p className="bk-empty soft">Nada riscado em {page.year} ainda. Quando vocês fizerem a primeira, ela aparece aqui, com foto e tudo.</p>)}
+      </div>
+      <footer className="bk-folio">
+        <i className="bk-page-no">{index + 1}{!wide && <small> de {pages.length}</small>}</i>
+        {prev && <button type="button" className="bk-corner-turn prev" onClick={() => step(-1)} aria-label="Página anterior"><span aria-hidden="true" /></button>}
+        {next && <button type="button" className="bk-corner-turn next" onClick={() => step(1)} aria-label="Próxima página"><span aria-hidden="true" /></button>}
+      </footer>
+      <StickerLayer page={page.key} stickers={shown} selected={picked} fresh={fresh} onSelect={setPicked} onChange={changeSticker} onRemove={dropSticker} />
+      {ribbon(index)}
     </>
   }
-  const sheetClass = page => `bk-page-sheet is-${page?.type || 'blank'}`
-
-  // Quem fica embaixo enquanto a folha vira. Ao terminar, o que está embaixo já é a página final,
-  // então nada "recarrega": a folha some e a página de baixo continua igual.
-  const forward = turn?.dir === 'forward'
-  const leftIndex = turn && wide ? (forward ? turn.from * 2 : turn.to * 2) : spread * 2
-  const rightIndex = turn && wide ? (forward ? turn.to * 2 + 1 : turn.from * 2 + 1) : spread * 2 + 1
-  const singleIndex = turn && !wide ? (forward ? turn.to : turn.from) : here
-  const leafFront = turn ? (wide ? (forward ? turn.from * 2 + 1 : turn.to * 2 + 1) : forward ? turn.from : turn.to) : null
-  const leafBack = turn && wide ? (forward ? turn.to * 2 : turn.from * 2) : null
-  const paper = (index, side) => <div className={`${sheetClass(pages[index])} bk-paper-page`}>{renderPage(pages[index], index, true, side)}</div>
-  const blankBack = <div className="bk-page-sheet is-blank bk-paper-page"><div className="bk-blank" /></div>
-
-  // ----- o marcador (fitinha) -----
-  // Pendurado na lombada por padrão. Arraste e deite sobre uma página para marcá-la (fica salvo para os dois);
-  // arraste para fora do caderno para tirar. Em outra página, a ponta pendurada leva de volta à página marcada.
-  const markIndex = bookmark ? pages.findIndex(page => page.key === bookmark.page) : -1
-  const openPages = turn ? (wide ? [turn.from * 2, turn.from * 2 + 1] : [turn.from]) : wide ? [spread * 2, spread * 2 + 1] : [here]
-  const laid = markIndex >= 0 && openPages.includes(markIndex) && !closed
-  const anchor = { x: wide ? bookSize.w / 2 + 18 : bookSize.w - 46, y: -4 }
-  const ribbonTo = ribbonDraft || (laid ? { x: (bookmark.x / 100) * bookSize.w, y: (bookmark.y / 100) * bookSize.h } : { x: anchor.x, y: wide ? bookSize.h + 48 : 70 })
-  const ribbonLength = Math.max(40, Math.hypot(ribbonTo.x - anchor.x, ribbonTo.y - anchor.y))
-  const ribbonAngle = (-Math.atan2(ribbonTo.x - anchor.x, ribbonTo.y - anchor.y) * 180) / Math.PI
-  const ribbonGesture = useRef(null)
-  const ribbonDown = event => {
-    if (closed || event.button > 0) return
-    event.stopPropagation(); event.preventDefault()
-    event.currentTarget.setPointerCapture?.(event.pointerId)
-    ribbonGesture.current = { x0: event.clientX, y0: event.clientY, rect: bookEl.current.getBoundingClientRect(), moved: false }
-  }
-  const ribbonMove = event => {
-    const g = ribbonGesture.current
-    if (!g) return
-    if (!g.moved && Math.hypot(event.clientX - g.x0, event.clientY - g.y0) < 5) return
-    g.moved = true
-    setRibbonDraft({ x: event.clientX - g.rect.left, y: event.clientY - g.rect.top })
-  }
-  const ribbonUp = async event => {
-    const g = ribbonGesture.current
-    ribbonGesture.current = null
-    if (!g) return
-    if (!g.moved) { if (markIndex >= 0 && !laid) goTo(markIndex); return }
-    const inside = event.clientX > g.rect.left && event.clientX < g.rect.right && event.clientY > g.rect.top && event.clientY < g.rect.bottom
-    const page = inside ? document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-sticker-page]')?.dataset.stickerPage : null
-    const next = page ? { page, x: ((event.clientX - g.rect.left) / g.rect.width) * 100, y: ((event.clientY - g.rect.top) / g.rect.height) * 100 } : null
-    setBookmark(next); setRibbonDraft(null)
-    try { await saveBookmark(next); if (next) flash('Página marcada.') } catch (err) { console.error(err); fail('Não foi possível guardar o marcador.') }
-  }
-  const ribbonLabel = laid ? 'Marcador nesta página. Arraste para mudar de lugar ou para fora do caderno para tirar.' : markIndex >= 0 ? `Ir para a página marcada (${markIndex + 1})` : 'Marcador: arraste até uma página para marcá-la'
+  // Páginas montadas: a atual, as duas vizinhas (prontas para virar) e o destino, quando é longe.
+  const goal = typeof jump?.goal === 'string' ? pageOf(pages, jump.goal) : jump?.goal ?? here
+  const mounted = pages.map((page, index) => ({ page, index, away: Math.abs(sheetOf(index) - sheet) })).filter(({ index, away }) => away <= 1 || sheetOf(index) === sheetOf(goal))
 
   return <section className="bk" aria-label="Caderno de sonhos">
     <h1 className="sr-only">Caderno de sonhos</h1>
@@ -612,9 +462,11 @@ export default function BucketList({ role }) {
 
     {!closed && <nav className="bk-tabs" aria-label="Seções do caderno">{tabs.map((tab, i) => <button key={tab.label} type="button" style={{ '--i': i }} aria-current={tabOn(tab) ? 'page' : undefined} onClick={() => goTo(tab.index)}>{tab.label}</button>)}</nav>}
 
-    <div ref={bookEl} className={`bk-book is-${cover} ${wide ? 'is-wide' : 'is-narrow'} ${turn ? 'is-turning' : ''} ${turn?.mode === 'drag' ? 'is-pulling' : ''}`} onPointerDown={pullStart} onPointerMove={pullMove} onPointerUp={pullEnd} onPointerCancel={pullEnd} onDragStart={event => event.preventDefault()}>
+    <div ref={el => { bookEl.current = el; fold.set('book', el) }} className={`bk-book is-${cover} ${wide ? 'is-wide' : 'is-narrow'}`} onPointerDown={pullStart} onPointerMove={pullMove} onPointerUp={pullEnd} onPointerCancel={pullEnd} onPointerLeave={hover} onClick={clickCorner} onClickCapture={swallow} onDragStart={event => event.preventDefault()}>
       <span className="bk-spine" aria-hidden="true" />
-      {bookSize.w > 0 && <button type="button" className={`bk-ribbon ${laid ? 'is-laid' : ''} ${ribbonDraft ? 'is-dragging' : ''} ${markIndex >= 0 && !laid ? 'is-away' : ''}`} style={{ left: anchor.x - 5, top: anchor.y, height: ribbonLength, transform: `rotate(${ribbonAngle}deg)` }} aria-label={ribbonLabel} title={ribbonLabel} onPointerDown={ribbonDown} onPointerMove={ribbonMove} onPointerUp={ribbonUp} onPointerCancel={() => { ribbonGesture.current = null; setRibbonDraft(null) }} />}
+      {mounted.map(({ page, index, away }) => <section key={page.key} ref={el => fold.set(page.key, el)} className={`bk-page-sheet is-${page.type} ${wide ? (index % 2 ? 'bk-right' : 'bk-left') : 'bk-single'} ${away ? 'is-near' : ''}`} data-sticker-page={away || page.type === 'blank' ? undefined : page.key} aria-label={`Página ${index + 1} de ${pages.length}`} aria-hidden={away ? true : undefined} inert={closed || away > 0}>{renderPage(page, index)}</section>)}
+      {!wide && <div ref={el => fold.set('verso', el)} className="bk-page-sheet bk-single is-near is-verso" aria-hidden="true"><div className="bk-page-body" /></div>}
+      <div ref={el => { fold.set('fx-under', el?.children[0]); fold.set('fx-edge', el?.children[1]); fold.set('fx-gloss', el?.children[2]) }} className="bk-fold" aria-hidden="true"><div className="bk-fold-under"><i /></div><div className="bk-fold-edge" /><div className="bk-fold-gloss"><i /></div></div>
 
       {(draw.running || draw.chosen) && !closed && <aside className="bk-note-card" role="status">
         <span className="bk-tape" aria-hidden="true" />
@@ -624,7 +476,7 @@ export default function BucketList({ role }) {
           <div className="bk-hero-actions">
             <button type="button" className="bk-primary" onClick={() => openCapture(draw.chosen)}>Fizemos</button>
             <button type="button" className="bk-text-button" onClick={drawNow}>Outra</button>
-            <label className="bk-level-limit">até o nível<select value={draw.maxLevel} onChange={event => setDraw({ ...draw, maxLevel: Number(event.target.value) })}>{LEVELS.map(level => <option key={level.value} value={level.value}>{level.value} · {level.label}</option>)}</select></label>
+            <Level label="até" value={draw.maxLevel} onChange={maxLevel => setDraw({ ...draw, maxLevel })} />
             <button type="button" className="bk-text-button bk-close" onClick={() => setDraw({ ...draw, chosen: null })} aria-label="Fechar o bilhete">×</button>
           </div>
         </> : <p className="bk-scan" key={draw.scan} aria-hidden="true">{draw.scan}</p>}
@@ -639,12 +491,16 @@ export default function BucketList({ role }) {
         <div className="bk-leaf-face bk-leaf-back bk-endpaper" aria-hidden="true"><p>Este caderno é nosso.<br /><span>Para guardar o que a gente quer viver e o que já viveu.</span></p></div>
       </div>}
 
-      {turn && <PaperLeaf ref={attachLeaf} narrow={!wide} front={paper(leafFront, wide ? 'right' : 'single')} back={wide ? paper(leafBack, 'left') : blankBack} />}
-
-      {wide ? <>
-        <section className={`${sheetClass(pages[leftIndex])} bk-left`} data-sticker-page={pages[leftIndex]?.key} aria-label={`Página ${leftIndex + 1}`} inert={closed || undefined}>{renderPage(pages[leftIndex], leftIndex, false, 'left')}</section>
-        <section className={`${sheetClass(pages[rightIndex])} bk-right`} data-sticker-page={pages[rightIndex]?.key} aria-label={`Página ${rightIndex + 1}`} inert={closed || undefined}>{renderPage(pages[rightIndex], rightIndex, false, 'right')}</section>
-      </> : <section className={`${sheetClass(pages[singleIndex])} bk-single`} data-sticker-page={pages[singleIndex]?.key} aria-label={`Página ${singleIndex + 1} de ${pages.length}`} inert={closed || undefined}>{renderPage(pages[singleIndex], singleIndex)}</section>}
+      {/* a folha escondida onde a escrita é medida */}
+      <div ref={measureEl} className="bk-measure" aria-hidden="true" inert>
+        <div className="bk-page-sheet bk-single">
+          <div data-head="ideas">{ideasHead}</div><div data-head="ideasMore">{smallHead('Algum dia…')}</div><div data-head="year">{yearHead(thisYear, 1)}</div><div data-head="yearMore">{smallHead(thisYear)}</div>
+          <div className="bk-page-body">
+            {measured}
+          </div>
+          <footer className="bk-folio"><i className="bk-page-no">1</i></footer>
+        </div>
+      </div>
     </div>
     {sheetOpen && <StickerSheet onPlace={placeSticker} onClose={() => setSheetOpen(false)} />}
     {zoom && <PhotoInHand zoom={zoom} onClose={() => setZoom(null)} />}

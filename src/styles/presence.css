@@ -30,3 +30,6 @@
 .presence-custom input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 @keyframes presence-panel { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .presence-cursor, .presence-panel, .presence-ring { animation: none !important; transition: none !important; } }
+
+/* no celular, sozinho na página, a etiqueta é só a bolinha (não tampa o conteúdo) */
+@media (max-width: 860px) { .presence-chip-button:not(:has(em)) { padding: 9px; } .presence-chip-button:not(:has(em)) span { display: none; } }

@@ -29,7 +29,7 @@ function Chip({ profile, onChange, others }) {
   }, [open])
   const names = others.slice(0, 2).map(peer => peer.name).join(' e ')
   return <div className="presence-chip" ref={rootRef}>
-    <button type="button" className="presence-chip-button" aria-expanded={open} aria-controls="presence-panel" onClick={() => setOpen(value => !value)}>
+    <button type="button" className="presence-chip-button" aria-label={`Seu cursor: ${profile.name}`} aria-expanded={open} aria-controls="presence-panel" onClick={() => setOpen(value => !value)}>
       <i style={{ background: profile.color }} aria-hidden="true" />
       <span>{profile.name}</span>
       {others.length > 0 && <em>com {names}{others.length > 2 ? ` +${others.length - 2}` : ''}</em>}
