@@ -48,6 +48,27 @@ test('caderno: a folha dobra sem esticar e termina deitada no lugar certo', () =
     assert.ok(Math.abs(area(fold.front) + area(fold.folded) - w * h) < 1)
   }
 })
+import { changedFields, cleanWriting, countChanges, describeChange, diffItems } from '../src/data/notebookLive.js'
+
+test('caderno ao vivo: diferenças, avisos e só os campos mexidos', () => {
+  const a = { id: 'a', title: 'A', done: false }, b = { id: 'b', title: 'B', done: false }
+  const added = diffItems([a], [b, a])
+  assert.equal(countChanges(added), 1)
+  assert.equal(describeChange(added, 'user', 'admin'), 'Ela anotou “B”')
+  assert.equal(describeChange(added, 'admin', 'admin'), '')
+  assert.equal(describeChange(diffItems([a, b], [{ ...a, done: true }, b]), 'admin', 'user'), 'Ele riscou “A”')
+  assert.equal(diffItems([a, b], [a]).removed[0].id, 'b')
+  assert.equal(countChanges(diffItems([a, b], [{ ...a }, { ...b }])), 0)
+  assert.deepEqual(changedFields({ title: 'A', note: '', photos: ['x'] }, { title: 'A', note: 'nova', photos: ['x'] }), { note: 'nova' })
+})
+
+test('caderno ao vivo: mensagem estranha é ignorada e texto é cortado', () => {
+  assert.equal(cleanWriting(null), null)
+  assert.equal(cleanWriting({ sid: 's', by: 'x', kind: 'nova', text: 'oi' }), null)
+  assert.equal(cleanWriting({ sid: 's', by: 'user', kind: 'editar', text: 'oi' }), null)
+  assert.equal(cleanWriting({ sid: 's', by: 'user', kind: 'nova', text: 'a'.repeat(999) }).text.length, 140)
+  assert.equal(cleanWriting({ sid: 's', by: 'user', kind: 'nova', text: { a: 1 } }).text, '')
+})
 
 test('validLink aceita só http/https', () => {
   assert.equal(validLink('https://discord.com'), true)

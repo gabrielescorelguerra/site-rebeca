@@ -5,6 +5,8 @@ import { CATEGORIES, counts, pickIdea, roulettePool } from '../data/bucketIdeas'
 import { addSticker, listStickers, removeSticker, updateSticker } from '../data/bucketStickers'
 import { bookmarkFor, bookmarkIndex, buildPages, resolvePage, yearOf } from '../data/notebookPages'
 import { loadBookmark, saveBookmark } from '../data/notebook'
+import { changedFields, countChanges, describeChange, diffItems } from '../data/notebookLive'
+import { useLiveNotebook } from './notebook/useLiveNotebook'
 import { StickerLayer, StickerSheet } from './StickerLayer'
 import { Idea, Level, Memory, PhotoInHand } from './notebook/entries'
 import PaperSelect from './notebook/PaperSelect'
@@ -35,7 +37,9 @@ async function collapse(id) {
 const FILTERS = [['', 'Tudo'], ...CATEGORIES.map(entry => [entry.key, entry.label])]
 const pageOf = (pages, id) => pages.findIndex(page => page.items.some(item => item.id === id))
 const byline = (me, item) => (item.author === me ? 'ideia sua' : me === 'admin' ? 'ideia dela' : 'ideia dele')
-const NOTHING = { save: () => {}, finish: () => {}, undo: () => {}, remove: () => {}, error: () => {}, zoom: () => {} }
+const NOTHING = { save: () => {}, finish: () => {}, undo: () => {}, remove: () => {}, error: () => {}, zoom: () => {}, write: () => {} }
+const GHOST = 'ao-vivo'
+const putFirst = (list, item) => [item, ...(list || []).filter(entry => entry.id !== item.id)]
 // Antes da primeira medição (um instante), valores aproximados.
 const GUESS = { heights: {}, room: { ideas: 480, ideasMore: 540, year: 400, yearMore: 540 } }
 
@@ -79,6 +83,57 @@ export default function BucketList({ role }) {
   const load = useCallback(() => listItems().then(list => { setItems(list); setError('') }).catch(err => { console.error(err); setError('Não foi possível carregar a lista. Confira se a tabela bucket_items existe no Supabase.'); setItems(current => current ?? []) }), [])
   const loadStickers = useCallback(() => listStickers().then(setStickers).catch(err => console.error(err)), [])
   useEffect(() => { load(); loadStickers(); loadBookmark().then(setBookmark).catch(err => console.error(err)) }, [load, loadStickers])
+
+  // ----- sincronia com quem está no outro aparelho -----
+  // Nada muda na página enquanto alguém daqui escreve numa linha, vira a folha ou grava: a novidade espera.
+  const work = useRef(0) // gravações e animações em andamento
+  const writes = useRef(0)
+  const latest = useRef({})
+  useEffect(() => { latest.current = { items, active, category } })
+  const waiting = useRef({})
+  const busyHere = () => work.current > 0 || Boolean(latest.current.active) || fold.busy() || Boolean(gesture.current) || document.body.classList.contains('bk-dragging')
+  const during = async task => { work.current += 1; try { return await task() } finally { work.current -= 1; writes.current += 1 } }
+  const applyItems = async (next, by) => {
+    const before = latest.current.items
+    const diff = diffItems(before || [], next)
+    if (!before || !countChanges(diff)) { setItems(next); return }
+    const one = countChanges(diff) === 1
+    const [done, undone, removed, added] = [diff.done[0], diff.undone[0], diff.removed[0], diff.added[0]]
+    // uma mudança só: ela acontece à vista, como se a caneta estivesse na página
+    if (one && !reduceMotion()) {
+      if (done) { setStriking(done.id); await wait(1150); await collapse(`idea-${done.id}`); setStriking(null); setArrived(done.id); window.setTimeout(() => setArrived(current => (current === done.id ? null : current)), 5200) }
+      if (undone) { setErasing(undone.id); await wait(750); await collapse(`memory-${undone.id}`); setErasing(null) }
+      if (removed) { setRubbing(removed.id); await wait(600); await collapse(`${removed.done ? 'memory' : 'idea'}-${removed.id}`); setRubbing(null) }
+      if (added && !added.done && !live.writing) { setWritten(added.id); window.setTimeout(() => setWritten(current => (current === added.id ? null : current)), 2400) }
+    }
+    setItems(next)
+    if (added) live.settle()
+    const text = describeChange(diff, by, me)
+    if (text) flash(text)
+  }
+  const pull = async (what, by) => {
+    if (!waiting.current) return
+    const mine = waiting.current[what] = { by }
+    const current = () => waiting.current?.[what] === mine
+    try {
+      // se alguém daqui gravou enquanto a resposta vinha, ela já está velha: busca outra vez
+      let data, version
+      do {
+        while (busyHere()) { await wait(250); if (!current()) return }
+        version = writes.current
+        data = await (what === 'itens' ? listItems() : what === 'adesivos' ? listStickers() : loadBookmark())
+        if (!current()) return
+      } while (busyHere() || version !== writes.current)
+      if (what === 'itens') await during(() => applyItems(data, by))
+      else if (what === 'adesivos') setStickers(old => (JSON.stringify(old) === JSON.stringify(data) ? old : data))
+      else setBookmark(old => (JSON.stringify(old) === JSON.stringify(data) ? old : data))
+    } catch (err) { console.error(err) } // tenta de novo na próxima atualização
+  }
+  useEffect(() => { waiting.current = {}; return () => { waiting.current = null } }, [])
+  const live = useLiveNotebook({ me, onChange: (what, by) => { pull(what, by) } })
+  const { write } = live
+  useEffect(() => { write(form.title.trim() ? { kind: 'nova', text: form.title, category: form.category } : null) }, [form.title, form.category, write])
+  const ghosting = live.writing?.kind === 'nova'
   // Mede a escrita de verdade (numa folha escondida) para saber quantas linhas cabem em cada página.
   useLayoutEffect(() => {
     const el = measureEl.current
@@ -101,7 +156,7 @@ export default function BucketList({ role }) {
     const observer = new ResizeObserver(measure)
     for (const node of el.querySelectorAll('.bk-page-sheet, .bk-ideas')) observer.observe(node)
     return () => observer.disconnect()
-  }, [items, wide])
+  }, [items, wide, ghosting])
   useEffect(() => {
     const media = window.matchMedia?.('(max-width: 860px)')
     if (!media) return undefined
@@ -116,10 +171,8 @@ export default function BucketList({ role }) {
     return () => document.removeEventListener('pointerdown', off)
   }, [picked])
   useEffect(() => {
-    const onVisible = () => { if (document.visibilityState === 'visible') { load(); loadStickers() } }
-    document.addEventListener('visibilitychange', onVisible)
-    return () => { document.removeEventListener('visibilitychange', onVisible); window.clearInterval(timer.current); window.clearInterval(typer.current); window.clearTimeout(noticeTimer.current); fold.clear() }
-  }, [load, loadStickers, fold])
+    return () => { window.clearInterval(timer.current); window.clearInterval(typer.current); window.clearTimeout(noticeTimer.current); fold.clear() }
+  }, [fold])
 
   const flash = text => { setNotice(text); window.clearTimeout(noticeTimer.current); noticeTimer.current = window.setTimeout(() => setNotice(''), 4000) }
   const fail = text => { setError(text); setNotice('') }
@@ -134,8 +187,11 @@ export default function BucketList({ role }) {
     return found.length ? found : [new Date().getFullYear()]
   }
   const ideas = ideasOf(all)
+  // a frase que o outro está escrevendo agora ocupa a primeira linha, a lápis
+  const ghost = live.writing?.kind === 'nova' && live.writing.text.trim() && !active && (!category || category === live.writing.category) ? { id: GHOST, title: live.writing.text, note: '', photos: [], category: live.writing.category, author: live.writing.by, done: false } : null
+  const theirs = live.writing && (live.writing.by === me ? 'você está escrevendo em outra tela…' : live.writing.by === 'admin' ? 'ele está escrevendo…' : 'ela está escrevendo…')
   const years = yearsOf(all)
-  const pages = buildPages({ ideas, lived: livedOf(all), years, wide, room: metrics.room, heightOf: item => metrics.heights[`${item.done ? 'd' : 'i'}-${item.id}`] ?? 90 })
+  const pages = buildPages({ ideas: ghost ? [ghost, ...ideas] : ideas, lived: livedOf(all), years, wide, room: metrics.room, heightOf: item => metrics.heights[`${item.done ? 'd' : 'i'}-${item.id}`] ?? 90 })
   const thisYear = new Date().getFullYear()
   const last = pages.length - 1
   const here = Math.min(at, last)
@@ -255,8 +311,8 @@ export default function BucketList({ role }) {
   const create = async values => {
     setAdding(true); setError('')
     try {
-      const created = await addItem({ ...values, title: values.title.trim(), author: me })
-      setItems(list => [created, ...(list || [])]); setWritten(created.id); flash('Anotada na primeira página.')
+      const created = await during(() => addItem({ ...values, title: values.title.trim(), author: me }))
+      live.announce('itens'); setItems(list => putFirst(list, created)); setWritten(created.id); flash('Anotada na primeira página.')
       window.setTimeout(() => setWritten(current => (current === created.id ? null : current)), 2400)
       if (sheet > 0) goTo(0)
       return true
@@ -280,66 +336,71 @@ export default function BucketList({ role }) {
     typer.current = window.setInterval(() => { n += 2; setForm(current => ({ ...current, title: idea.text.slice(0, n) })); if (n >= idea.text.length) window.clearInterval(typer.current) }, 22)
   }
 
-  const save = async (id, patch) => {
-    try { const updated = await updateItem(id, patch); setItems(list => list.map(item => (item.id === id ? updated : item))); setError(''); flash('Salvo.'); return true }
-    catch (err) { console.error(err); fail('Não foi possível salvar. Tente de novo.'); return false }
+  // "before" = como a ideia estava quando a pessoa abriu para editar
+  const lost = err => err?.code === 'PGRST116'
+  const save = async (id, patch, before) => {
+    const fields = before ? changedFields(before, patch) : patch
+    if (!Object.keys(fields).length) return true
+    try { const updated = await during(() => updateItem(id, fields)); live.announce('itens'); setItems(list => list.map(item => (item.id === id ? updated : item))); setError(''); flash('Salvo.'); return true }
+    catch (err) { console.error(err); fail(lost(err) ? 'Essa ideia foi apagada enquanto você editava. Copie o texto antes de fechar.' : 'Não foi possível salvar. Tente de novo.'); return false }
   }
   // Fizemos: o visto é desenhado e a ideia é riscada à mão; a linha some do "Algum dia…", o caderno
   // vira até a página do ano e lá a lembrança é escrita (título, risco, data, frase e a polaroid presa).
-  const finish = async (item, patch) => {
+  const finish = (item, patch) => during(async () => {
     try {
       const updated = await updateItem(item.id, patch)
+      live.announce('itens')
       setActive(null); setDraw(current => (current.chosen?.id === item.id ? { ...current, chosen: null } : current))
       setStriking(item.id)
       await wait(reduceMotion() ? 0 : 1150)
       await collapse(`idea-${item.id}`)
-      const next = all.map(entry => (entry.id === item.id ? updated : entry))
-      setStriking(null); setItems(next); setError('')
+      setStriking(null); setItems(list => list.map(entry => (entry.id === item.id ? updated : entry))); setError('')
       await goTo(item.id)
       setArrived(item.id)
       window.setTimeout(() => setArrived(current => (current === item.id ? null : current)), 5200)
       flash('Riscada!')
-    } catch (err) { console.error(err); setStriking(null); fail('Não foi possível guardar. Tente de novo.') }
-  }
+    } catch (err) { console.error(err); setStriking(null); fail(lost(err) ? 'Essa ideia foi apagada em outra tela.' : 'Não foi possível guardar. Tente de novo.') }
+  })
   // Desmarcar: o risco é apagado e a lembrança volta para "Algum dia…".
-  const undo = async item => {
+  const undo = item => during(async () => {
     try {
       const updated = await updateItem(item.id, { done: false, doneAt: null })
+      live.announce('itens')
       setErasing(item.id)
       await wait(reduceMotion() ? 0 : 750)
       await collapse(`memory-${item.id}`)
       setErasing(null)
       setItems(list => list.map(entry => (entry.id === item.id ? updated : entry))); flash('Voltou para “Algum dia…”.')
     } catch (err) { console.error(err); setErasing(null); fail('Não foi possível desfazer. Tente de novo.') }
-  }
+  })
   // Excluir: passa a borracha.
-  const remove = async item => {
+  const remove = item => during(async () => {
     try {
-      await removeItem(item.id); setActive(null)
+      await removeItem(item.id); live.announce('itens'); setActive(null)
       setRubbing(item.id)
       await wait(reduceMotion() ? 0 : 600)
       await collapse(item.done ? `memory-${item.id}` : `idea-${item.id}`)
       setRubbing(null)
       setItems(list => list.filter(entry => entry.id !== item.id)); flash('Apagada.')
     } catch (err) { console.error(err); setRubbing(null); fail('Não foi possível excluir. Tente de novo.') }
-  }
-  const handlers = { save, finish, undo, remove, error: fail, zoom: setZoom }
+  })
+  const handlers = { save, finish, undo, remove, error: fail, zoom: setZoom, write }
 
   // ----- adesivos -----
   const placeSticker = async sticker => {
     try {
-      const created = await addSticker({ ...sticker, author: me })
-      setStickers(list => [...list, created]); setFresh(created.id); setPicked(null)
+      const created = await during(() => addSticker({ ...sticker, author: me }))
+      live.announce('adesivos'); setStickers(list => [...list.filter(entry => entry.id !== created.id), created]); setFresh(created.id); setPicked(null)
       window.setTimeout(() => setFresh(current => (current === created.id ? null : current)), 900)
     } catch (err) { console.error(err); fail('Não foi possível colar o adesivo. Confira se a tabela bucket_stickers existe no Supabase.') }
   }
   const changeSticker = async (sticker, patch) => {
     setStickers(list => list.map(entry => (entry.id === sticker.id ? { ...entry, ...patch } : entry)))
-    try { await updateSticker(sticker.id, patch) } catch (err) { console.error(err); fail('Não foi possível mexer no adesivo.') }
+    try { await during(() => updateSticker(sticker.id, patch)); live.announce('adesivos') } catch (err) { console.error(err); fail('Não foi possível mexer no adesivo.') }
   }
   const dropSticker = async sticker => {
     setPicked(null); setStickers(list => list.filter(entry => entry.id !== sticker.id))
-    try { await removeSticker(sticker.id) } catch (err) { console.error(err); fail('Não foi possível tirar o adesivo.'); loadStickers() }
+    try { await during(() => removeSticker(sticker.id)); live.announce('adesivos') } catch (err) { console.error(err); fail('Não foi possível tirar o adesivo.'); loadStickers() }
   }
 
   // ----- sorteio -----
@@ -380,7 +441,7 @@ export default function BucketList({ role }) {
   const mark = async page => {
     const next = bookmarkFor(page), before = bookmark
     setBookmark(next)
-    try { await saveBookmark(next); flash(next ? 'Página marcada.' : 'Marcador tirado.') } catch (err) { console.error(err); setBookmark(before); fail('Não foi possível guardar o marcador.') }
+    try { await during(() => saveBookmark(next)); live.announce('marcador'); flash(next ? 'Página marcada.' : 'Marcador tirado.') } catch (err) { console.error(err); setBookmark(before); fail('Não foi possível guardar o marcador.') }
   }
   // Uma fitinha por folha: no computador fica junto da lombada, na página marcada ou na da direita.
   const ribbon = index => {
@@ -420,6 +481,10 @@ export default function BucketList({ role }) {
     </div>
   </>
   const marks = (...names) => names.filter(Boolean).join(' ')
+  // o balão só avisa quando a linha que está sendo escrita não está à vista
+  const writingId = live.writing && (live.writing.kind === 'nova' ? GHOST : live.writing.item)
+  const elsewhere = theirs && !pages.slice(at, at + (wide ? 2 : 1)).some(page => page.items.some(item => item.id === writingId)) && !(live.writing.kind === 'nova' && !live.writing.text.trim()) ? theirs : ''
+  const liveOf = item => (live.writing?.item === item.id ? { note: live.writing.kind === 'fizemos' && live.writing.text ? `“${live.writing.text}”` : theirs, title: live.writing.kind === 'editar' ? live.writing.text : '' } : null)
   const modeOf = item => (active?.id === item.id ? active.kind : null)
 
   const renderPage = (page, index) => {
@@ -430,9 +495,9 @@ export default function BucketList({ role }) {
       {head}
       <div className="bk-page-body">
         {page.type === 'ideas' && (items === null ? <p className="bk-empty">Abrindo o caderno…</p>
-          : page.items.length ? <ul className={`bk-ideas ${draw.chosen ? 'has-pick' : ''}`}>{page.items.map((item, i) => <Idea key={item.id} item={item} index={i} who={who(item)} mode={modeOf(item)} setMode={setActive} picked={draw.chosen?.id === item.id} fx={marks(written === item.id && 'is-written', striking === item.id && 'is-striking', rubbing === item.id && 'is-rubbing')} handlers={handlers} />)}</ul>
+          : page.items.length ? <ul className={`bk-ideas ${draw.chosen ? 'has-pick' : ''}`}>{page.items.map((item, i) => <Idea key={item.id} live={item.id === GHOST ? { note: theirs, self: true } : liveOf(item)} item={item} index={i} who={who(item)} mode={modeOf(item)} setMode={setActive} picked={draw.chosen?.id === item.id} fx={marks(written === item.id && 'is-written', striking === item.id && 'is-striking', rubbing === item.id && 'is-rubbing')} handlers={handlers} />)}</ul>
             : <p className="bk-empty">{all.length ? 'Nada por aqui com esse filtro.' : 'Página em branco. Escreva a primeira ideia.'}</p>)}
-        {page.type === 'year' && (page.items.length ? <ul className="bk-ideas bk-memories">{page.items.map((item, i) => <Memory key={item.id} item={item} index={i} who={who(item)} mode={modeOf(item)} setMode={setActive} arriving={arrived === item.id} fx={marks(erasing === item.id && 'is-erasing', rubbing === item.id && 'is-rubbing')} handlers={handlers} />)}</ul>
+        {page.type === 'year' && (page.items.length ? <ul className="bk-ideas bk-memories">{page.items.map((item, i) => <Memory key={item.id} live={liveOf(item)} item={item} index={i} who={who(item)} mode={modeOf(item)} setMode={setActive} arriving={arrived === item.id} fx={marks(erasing === item.id && 'is-erasing', rubbing === item.id && 'is-rubbing')} handlers={handlers} />)}</ul>
           : <p className="bk-empty soft">Nada riscado em {page.year} ainda. Quando vocês fizerem a primeira, ela aparece aqui, com foto e tudo.</p>)}
       </div>
       <footer className="bk-folio">
@@ -452,7 +517,7 @@ export default function BucketList({ role }) {
     <h1 className="sr-only">Caderno de sonhos</h1>
     <div className={`bk-toolbar ${closed ? 'is-hidden' : ''}`}>
       <span className="bk-tally">{total.done} de {total.todo + total.done} riscadas</span>
-      <p role="status" className="bk-status" key={notice}>{notice}</p>
+      <p role="status" className="bk-status" key={notice || elsewhere || ''}>{notice || elsewhere}</p>
       <span className="bk-tools">
         <button type="button" className="bk-tool" disabled={!pool.length || draw.running || closed} onClick={drawNow}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5" /></svg>Sortear uma</button>
         <button type="button" className="bk-tool" disabled={closed} aria-expanded={sheetOpen} onClick={() => setSheetOpen(value => !value)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h11l5 5v11H4z" /><path d="M15 4v5h5" /></svg>Adesivos</button>
@@ -497,6 +562,7 @@ export default function BucketList({ role }) {
           <div data-head="ideas">{ideasHead}</div><div data-head="ideasMore">{smallHead('Algum dia…')}</div><div data-head="year">{yearHead(thisYear, 1)}</div><div data-head="yearMore">{smallHead(thisYear)}</div>
           <div className="bk-page-body">
             {measured}
+            {ghost && <ul className="bk-ideas"><div data-row={`i-${GHOST}`}><Idea ghost item={ghost} who="" handlers={NOTHING} /></div></ul>}
           </div>
           <footer className="bk-folio"><i className="bk-page-no">1</i></footer>
         </div>

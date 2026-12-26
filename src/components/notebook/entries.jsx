@@ -35,9 +35,16 @@ function PhotoEditor({ photos, onChange, onError }) {
   </div>
 }
 
+// O outro caderno mostra o que está sendo escrito aqui.
+function useLiveDraft(onWrite, kind, item, text) {
+  useEffect(() => { onWrite?.({ kind, item, text }) }, [onWrite, kind, item, text])
+  useEffect(() => () => onWrite?.(null), [onWrite])
+}
+
 // "Fizemos": quando, como foi e fotos, tudo opcional, na própria linha.
-function CaptureForm({ item, onSubmit, onCancel, onError }) {
+function CaptureForm({ item, onSubmit, onCancel, onError, onWrite }) {
   const [draft, setDraft] = useState({ date: toDateInput(item.doneAt), memory: item.memory, photos: item.photos })
+  useLiveDraft(onWrite, 'fizemos', item.id, draft.memory)
   const [busy, setBusy] = useState(false)
   const set = patch => setDraft(current => ({ ...current, ...patch }))
   const submit = async event => {
@@ -58,8 +65,10 @@ function CaptureForm({ item, onSubmit, onCancel, onError }) {
   </form>
 }
 
-function EditForm({ item, onSubmit, onCancel, onRemove, onError }) {
+function EditForm({ item, onSubmit, onCancel, onRemove, onError, onWrite }) {
   const [draft, setDraft] = useState({ ...item, date: toDateInput(item.doneAt) })
+  const [before] = useState({ ...item, date: toDateInput(item.doneAt) })
+  useLiveDraft(onWrite, 'editar', item.id, draft.title)
   const [busy, setBusy] = useState(false)
   const set = patch => setDraft(current => ({ ...current, ...patch }))
   const submit = async event => {
@@ -67,8 +76,8 @@ function EditForm({ item, onSubmit, onCancel, onRemove, onError }) {
     if (!draft.title.trim()) { onError('Escreva um título para a ideia.'); return }
     setBusy(true)
     const patch = { title: draft.title.trim(), note: draft.note.trim(), category: draft.category, level: draft.level, memory: draft.memory.trim(), photos: draft.photos }
-    if (item.done) patch.doneAt = fromDateInput(draft.date) || item.doneAt
-    await onSubmit(item, patch)
+    if (before.done && draft.date !== before.date) patch.doneAt = fromDateInput(draft.date) || before.doneAt
+    await onSubmit(item, patch, before)
     setBusy(false)
   }
   return <form className="bk-edit" onSubmit={submit}>
@@ -87,19 +96,19 @@ function EditForm({ item, onSubmit, onCancel, onRemove, onError }) {
   </form>
 }
 
-const Meta = ({ item, who, date, children }) => <p className="bk-meta">{[date, categoryOf(item.category).label.toLowerCase(), who].filter(Boolean).join(' · ')}{children}</p>
+const Meta = ({ item, who, date, children, live }) => live?.note ? <p className="bk-meta is-live">{live.note}</p> : <p className="bk-meta">{[date, categoryOf(item.category).label.toLowerCase(), who].filter(Boolean).join(' · ')}{children}</p>
 
-export function Idea({ item, index, who, mode, setMode, picked, fx = '', handlers, ghost }) {
+export function Idea({ item, index, who, mode, setMode, picked, fx = '', handlers, ghost, live }) {
   const close = () => setMode(null)
-  return <li id={ghost ? undefined : `idea-${item.id}`} style={{ '--i': Math.min(index, 8) }} className={`bk-idea ${picked ? 'is-picked' : ''} ${mode ? 'is-open' : ''} ${fx}`}>
-    {mode === 'capture' ? <CaptureForm item={item} onSubmit={handlers.finish} onCancel={close} onError={handlers.error} />
-      : mode === 'edit' ? <EditForm item={item} onSubmit={async (it, patch) => { if (await handlers.save(it.id, patch)) close() }} onCancel={close} onRemove={handlers.remove} onError={handlers.error} />
+  return <li id={ghost ? undefined : `idea-${item.id}`} style={{ '--i': Math.min(index, 8) }} className={`bk-idea ${picked ? 'is-picked' : ''} ${mode ? 'is-open' : ''} ${live?.self ? 'is-ghost' : ''} ${fx}`} aria-hidden={live?.self || undefined} inert={Boolean(live?.self)}>
+    {mode === 'capture' ? <CaptureForm item={item} onSubmit={handlers.finish} onCancel={close} onError={handlers.error} onWrite={handlers.write} />
+      : mode === 'edit' ? <EditForm item={item} onSubmit={async (it, patch, before) => { if (await handlers.save(it.id, patch, before)) close() }} onCancel={close} onRemove={handlers.remove} onError={handlers.error} onWrite={handlers.write} />
         : <>
           <button type="button" className="bk-check" aria-label={`Marcar como feita: ${item.title}`} title="Fizemos" onClick={() => setMode({ id: item.id, kind: 'capture' })}><Ring /></button>
           <div className="bk-body">
-            <h3 className="bk-name"><span className="bk-ink">{item.title}</span></h3>
+            <h3 className="bk-name"><span className="bk-ink">{live?.title || item.title}</span></h3>
             {item.note && <p className="bk-note">{item.note}</p>}
-            <Meta item={item} who={who} />
+            <Meta item={item} who={who} live={live} />
             {item.photos.length > 0 && <ul className="bk-thumbs">{item.photos.map((url, i) => <li key={url}><button type="button" onClick={() => handlers.zoom({ url, item })} aria-label={`Ver foto ${i + 1} de ${item.title}`}><img src={url} alt="" loading="lazy" draggable="false" /></button></li>)}</ul>}
           </div>
           <div className="bk-actions">
@@ -110,14 +119,14 @@ export function Idea({ item, index, who, mode, setMode, picked, fx = '', handler
 }
 
 // Uma lembrança: a mesma linha das ideias, com data, frase e a foto pequena à direita.
-export function Memory({ item, index, who, mode, setMode, arriving, fx = '', handlers, ghost }) {
+export function Memory({ item, index, who, mode, setMode, arriving, fx = '', handlers, ghost, live }) {
   const [main, ...rest] = item.photos
   return <li id={ghost ? undefined : `memory-${item.id}`} style={{ '--i': Math.min(index, 8) }} className={`bk-idea bk-moment ${arriving ? 'is-arriving' : ''} ${mode ? 'is-open' : ''} ${fx}`}>
-    {mode === 'edit' ? <EditForm item={item} onSubmit={async (it, patch) => { if (await handlers.save(it.id, patch)) setMode(null) }} onCancel={() => setMode(null)} onRemove={handlers.remove} onError={handlers.error} /> : <>
+    {mode === 'edit' ? <EditForm item={item} onSubmit={async (it, patch, before) => { if (await handlers.save(it.id, patch, before)) setMode(null) }} onCancel={() => setMode(null)} onRemove={handlers.remove} onError={handlers.error} onWrite={handlers.write} /> : <>
       <button type="button" className="bk-check is-done" aria-label={`Desmarcar e voltar para a lista: ${item.title}`} title="Desmarcar" onClick={() => handlers.undo(item)}><Ring /></button>
       <div className="bk-body">
-        <h3 className="bk-name"><span className="bk-strike">{item.title}</span></h3>
-        <Meta item={item} who={who} date={dateLabel(item.doneAt)}><button type="button" className="bk-edit-link bk-actions" aria-label={`Editar ${item.title}`} onClick={() => setMode({ id: item.id, kind: 'edit' })}>editar</button></Meta>
+        <h3 className="bk-name"><span className="bk-strike">{live?.title || item.title}</span></h3>
+        <Meta item={item} who={who} live={live} date={dateLabel(item.doneAt)}><button type="button" className="bk-edit-link bk-actions" aria-label={`Editar ${item.title}`} onClick={() => setMode({ id: item.id, kind: 'edit' })}>editar</button></Meta>
         {item.memory && <p className="bk-quote-small">“{item.memory}”</p>}
         {rest.length > 0 && <ul className="bk-thumbs">{rest.map((url, i) => <li key={url}><button type="button" onClick={() => handlers.zoom({ url, item })} aria-label={`Ver foto ${i + 2} de ${item.title}`}><img src={url} alt="" loading="lazy" draggable="false" /></button></li>)}</ul>}
       </div>

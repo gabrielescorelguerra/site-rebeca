@@ -565,3 +565,12 @@ body > .bk-hand { position: fixed; inset: 0; z-index: 70; display: grid; place-i
 }
 @media (max-width: 380px) { .bk-page-head h2 { font-size: 31px; } .bk-page-head small { margin-left: 5px; } .bk-tally { white-space: nowrap; font-size: 11.5px; } .bk-tool { padding: 7px 9px; font-size: 11.5px; } }
 .bk-corner-turn span { transition: opacity .25s; } .bk-book.is-turning .bk-corner-turn span { opacity: 0; transition-duration: 0s; }
+
+/* ao vivo: o outro está escrevendo agora (a lápis, com a ponta piscando no fim da frase) */
+.bk-idea.is-ghost .bk-name { color: #9c8790; } .bk-idea.is-ghost .bk-actions { display: none; } .bk-idea.is-ghost .bk-ring { stroke-dasharray: 3 4; }
+.bk-idea.is-ghost .bk-ink::after { content: ''; display: inline-block; width: 2px; height: .75em; margin-left: 3px; vertical-align: -.08em; background: var(--deep); animation: bk-nib 1s steps(2, jump-none) infinite; }
+.bk-meta.is-live { color: var(--deep); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@keyframes bk-nib { from { opacity: 1; } to { opacity: 0; } }
+/* adesivo mexido pelo outro desliza até o lugar novo */
+.bk-sticker:not(.is-lifting):not(.is-turning) { transition: left .5s var(--ease), top .5s var(--ease), width .5s var(--ease), height .5s var(--ease), transform .5s var(--ease); }
+.bk-toolbar .bk-status { overflow: hidden; text-overflow: ellipsis; max-width: min(420px, 86vw); white-space: nowrap; }
