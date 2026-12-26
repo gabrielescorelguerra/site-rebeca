@@ -129,7 +129,7 @@ export default function CanvasEditor({ planning, device, selection, setSelection
     const others = latest.current.blocks.filter(b => b.id !== id).map(b => measure(b.id))
     const board = artboardSizeNow()
     const rad = r0.rot * Math.PI / 180
-    const keep = event.shiftKey || (r0.type === 'image' && handle.length === 2)
+    const keep = event.shiftKey || (['image', 'art'].includes(r0.type) && handle.length === 2)
     track(e => {
       const p = toDesign(e.clientX, e.clientY)
       const dx = p.x - start.x

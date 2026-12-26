@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, Eye, Heart, Maximize2, Monitor, PanelLeft, PanelRight, Redo2, Save, Settings2, Smartphone, Undo2, WandSparkles } from 'lucide-react'
+import { ArrowLeft, Eye, Maximize2, Monitor, PanelLeft, PanelRight, Plus, Redo2, Save, Settings2, SlidersHorizontal, Smartphone, Undo2, WandSparkles } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { loadPlanningRecord, savePlanning } from './data/planning'
 import { toCard, updateLibrary } from './data/callLibrary'
@@ -10,6 +10,7 @@ import { measureLayout } from './editor/measureLayout'
 import CanvasEditor from './editor/CanvasEditor'
 import MultiInspector from './editor/MultiInspector'
 import { templates } from './data/templates'
+import { READY_CALLS, keepLink } from './data/readyCalls'
 import { validLink } from './utils/url'
 import { PlanningCanvas } from './Planning'
 import CallPreview from './components/CallPreview'
@@ -28,9 +29,11 @@ const withEventId = planning => (planning.eventId ? planning : { ...planning, ev
 const isTyping = target => target instanceof HTMLElement && (['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) || target.isContentEditable)
 const timeLabel = iso => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) }
 
+const isSmall = () => Boolean(window.matchMedia?.('(max-width: 1040px)').matches)
+
 function validate(planning) {
   if (planning.hasPlannedCall === false) return null
-  if (!planning.title.trim() || !planning.date || !Number.isFinite(new Date(planning.date).getTime())) return { message: 'Preencha o nome e a data do encontro em “Página → O encontro”.', page: true }
+  if (!planning.title.trim() || !planning.date || !Number.isFinite(new Date(planning.date).getTime())) return { message: 'Preencha o nome e a data do encontro em “Página → Encontro”.', page: true }
   for (const block of planning.blocks) {
     const p = block.props || {}
     const where = `${blockLabels[block.type]}: `
@@ -67,7 +70,7 @@ function Admin() {
     return next ? [next] : []
   }), [])
   const [busy, setBusy] = useState('')
-  const [hidden, setHidden] = useState({ library: false, inspector: false })
+  const [hidden, setHidden] = useState(() => { const small = isSmall(); return { library: small, inspector: small } })
   const canvasApiRef = useRef(null)
   const [device, setDevice] = useState('desktop')
   const [animate, setAnimate] = useState(false)
@@ -192,14 +195,19 @@ function Admin() {
   const canvasMode = planning?.layoutMode === 'canvas'
   const canvasWidth = Number(planning?.canvas?.desktop?.width) || DESIGN.desktop.width
 
+  // no celular os painéis sobem de baixo, um de cada vez
+  const closeSheets = () => { if (isSmall()) setHidden({ library: true, inspector: true }) }
+  const toggleSheet = name => setHidden(h => ({ library: true, inspector: true, [name]: !h[name] }))
+
   const applyTemplate = key => {
-    const template = templates[key]
+    const template = templates[key] || READY_CALLS.find(item => item.key === key)
     setDraftStored(false)
     commit(p => {
-      const blocks = template.build()
+      const blocks = keepLink(p.blocks, template.build())
       return { ...p, ...template.page, blocks: p.layoutMode === 'canvas' ? autoArrange(blocks, Number(p.canvas?.desktop?.width) || DESIGN.desktop.width) : blocks }
     })
-    setSelection([])
+    setSelection([]); setNotice(''); closeSheets()
+    surfaceRef.current?.scrollTo?.({ top: 0 })
   }
 
   // Converte a grade em canvas medindo onde cada bloco aparece de verdade (sem mudar a aparência).
@@ -216,7 +224,7 @@ function Admin() {
         blocks = blocks.map(b => {
           const r = m.frames[b.id]
           if (b.frame?.desktop || !r) return b
-          const fixed = ['image', 'shape', 'spacer'].includes(b.type)
+          const fixed = ['image', 'art', 'shape', 'spacer'].includes(b.type)
           return withFrame(b, 'desktop', { x: Math.round(r.x + (b.style?.offsetX || 0)), y: Math.round(r.y + dy + (b.style?.offsetY || 0)), w: Math.round(r.w), ...(fixed ? { h: Math.round(r.h) } : {}), ...(b.style?.rotate ? { rot: b.style.rotate } : {}) })
         })
         if (firstTime && planning.panelEnabled && m.panel) {
@@ -254,7 +262,7 @@ function Admin() {
       const blocks = planning.blocks.map(b => {
         const r = m.frames[b.id]
         if (!r) return b
-        const fixed = ['image', 'shape', 'spacer'].includes(b.type)
+        const fixed = ['image', 'art', 'shape', 'spacer'].includes(b.type)
         return withFrame(b, 'mobile', { x: Math.round(r.x), y: Math.round(r.y + 24), w: Math.round(r.w), ...(fixed ? { h: Math.round(r.h) } : {}) })
       })
       setDraftStored(false)
@@ -269,7 +277,7 @@ function Admin() {
     setDraftStored(false)
     commit(p => ({ ...p, canvas: { ...p.canvas, desktop: { ...p.canvas.desktop, minHeight: Math.max(400, Math.ceil(bottom + 60)) } } }))
   }
-  const insertBlock = (type, index) => (canvasMode ? api.insertAt(type, null, device) : api.insert(type, index))
+  const insertBlock = (type, index) => { if (canvasMode) api.insertAt(type, null, device); else api.insert(type, index); if (isSmall()) setHidden({ library: true, inspector: type !== 'art' }) }
 
   const editText = useCallback(slot => {
     const el = typeof slot === 'string' ? document.querySelector(`[data-block-id="${CSS.escape(slot)}"]`) : slot
@@ -349,7 +357,7 @@ function Admin() {
   const activateCard = async (loaded, card) => {
     if (status === 'saving' || !baseline) return
     const problem = validate(loaded)
-    if (problem) { setError(`O card “${card.name}” não pode ir ao ar: ${problem.message.replace('“Página → O encontro”', 'o editor')}`); return }
+    if (problem) { setError(`O card “${card.name}” não pode ir ao ar: ${problem.message.replace('“Página → Encontro”', 'o editor')}`); return }
     const warning = dirty ? '\n\nAs alterações não publicadas que estão no editor serão descartadas.' : ''
     if (!window.confirm(`Ativar “${card.name}”? Ela passa a ser a call que ela vê agora. A call atual fica guardada na aba Salvos.${warning}`)) return
     window.clearTimeout(saveTimer.current)
@@ -394,21 +402,20 @@ function Admin() {
     onNudge: (id, dx, dy) => { const b = planning.blocks.find(x => x.id === id); api.setStyle(id, { offsetX: (b.style.offsetX || 0) + dx, offsetY: (b.style.offsetY || 0) + dy }) },
   }
   const statusText = status === 'loading' ? 'Carregando sua call…' : status === 'error' ? 'Não foi possível carregar a call' : status === 'saving' ? 'Publicando…'
-    : dirty ? `Alterações não publicadas${draftStored ? ' · rascunho guardado só neste navegador' : ''}`
+    : dirty ? <>Não publicado{draftStored && <span className="status-more"> · rascunho guardado só neste navegador</span>}</>
       : status === 'saved' ? 'Publicado agora. Já está disponível para ela.' : meta.updatedAt ? `Publicado às ${timeLabel(meta.updatedAt)}` : 'Ainda não publicada'
 
   return <main className="studio-shell builder-shell">
     <header className="studio-header">
       <button type="button" className="text-button" onClick={() => leave('/')}><ArrowLeft size={16} />Voltar</button>
-      <span className="studio-brand"><Heart size={16} fill="currentColor" />rebeca <span>/</span> editor de call</span>
+      <div className="studio-status" role="status"><span className={dirty ? 'status-dot unsaved' : 'status-dot'} />{statusText}</div>
       <div className="studio-header-actions">
-        <button type="button" className="secondary-button" onClick={() => leave('/configuracoes')}><Settings2 size={15} />Configurações</button>
-        <button type="button" className="secondary-button" disabled={!planning} onClick={testAsUser}><Eye size={15} />Ver como ela</button>
+        <button type="button" className="secondary-button" aria-label="Configurações" onClick={() => leave('/configuracoes')}><Settings2 size={15} /><span>Configurações</span></button>
+        <button type="button" className="secondary-button" aria-label="Ver como ela" disabled={!planning} onClick={testAsUser}><Eye size={15} /><span>Ver como ela</span></button>
         <button type="button" className="studio-save" disabled={!dirty || status === 'saving'} onClick={() => save()}><Save size={16} />{status === 'saving' ? 'Publicando…' : 'Publicar'}</button>
       </div>
     </header>
     <div className="builder-status">
-      <div className="studio-status" role="status"><span className={dirty ? 'status-dot unsaved' : 'status-dot'} />{statusText}</div>
       {error && <div className="studio-notice" role="alert">{error}{status === 'error' && <button type="button" onClick={() => { setStatus('loading'); setError(''); setRetry(value => value + 1) }}>Tentar novamente</button>}</div>}
       {notice && !error && <div className="studio-notice" role="status">{notice}<button type="button" onClick={() => setNotice('')}>Ok</button></div>}
       {conflict && <div className="studio-notice" role="alert">Essa call foi alterada em outro lugar (outra aba ou aparelho) depois que você abriu o editor.
@@ -426,13 +433,13 @@ function Admin() {
       <section className="builder-stage" aria-label="Palco">
         <div className="stage-toolbar">
           <div className="stage-tools">
-            <button type="button" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" disabled={!history.canUndo} onClick={history.undo}><Undo2 size={16} /></button>
-            <button type="button" aria-label="Refazer" title="Refazer (Ctrl+Shift+Z)" disabled={!history.canRedo} onClick={history.redo}><Redo2 size={16} /></button>
-            <button type="button" className={!selected ? 'active' : ''} onClick={() => setSelectedId(null)}><Settings2 size={15} />Página</button>
-            <button type="button" onClick={replay}><WandSparkles size={15} />Reproduzir animações</button>
+            <button type="button" className="is-icon" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" disabled={!history.canUndo} onClick={history.undo}><Undo2 size={16} /></button>
+            <button type="button" className="is-icon" aria-label="Refazer" title="Refazer (Ctrl+Shift+Z)" disabled={!history.canRedo} onClick={history.redo}><Redo2 size={16} /></button>
+            <button type="button" className={`is-page ${selected ? '' : 'active'}`} title="Ajustes da página" onClick={() => { setSelectedId(null); setHidden(h => ({ ...h, inspector: false })) }}><Settings2 size={15} /><span className="stage-label">Página</span></button>
+            <button type="button" className="is-icon" aria-label="Reproduzir animações" title="Reproduzir animações" onClick={replay}><WandSparkles size={15} /></button>
             <div className="mode-switch" role="group" aria-label="Modo de edição">
               <button type="button" aria-pressed={!canvasMode} onClick={switchToGrid}>Grade</button>
-              <button type="button" aria-pressed={canvasMode} disabled={Boolean(busy)} onClick={canvasMode ? undefined : switchToCanvas}>Canvas livre</button>
+              <button type="button" aria-pressed={canvasMode} disabled={Boolean(busy)} onClick={canvasMode ? undefined : switchToCanvas}>Livre</button>
             </div>
           </div>
           <div className="stage-tools">
@@ -440,9 +447,9 @@ function Admin() {
               <button type="button" aria-label="Palco em tamanho de computador" aria-pressed={device === 'desktop'} className={device === 'desktop' ? 'active' : ''} onClick={() => setDevice('desktop')}><Monitor size={16} /></button>
               <button type="button" aria-label="Palco em tamanho de celular" aria-pressed={device === 'mobile'} className={device === 'mobile' ? 'active' : ''} onClick={() => setDevice('mobile')}><Smartphone size={16} /></button>
             </div>
-            <button type="button" aria-pressed={!hidden.library} onClick={() => setHidden(h => ({ ...h, library: !h.library }))}><PanelLeft size={15} />Blocos</button>
-            <button type="button" aria-pressed={!hidden.inspector} onClick={() => setHidden(h => ({ ...h, inspector: !h.inspector }))}><PanelRight size={15} />Propriedades</button>
-            <button type="button" onClick={() => setPreviewMode('page')}><Maximize2 size={15} />Tela cheia</button>
+            <button type="button" className="is-icon panel-toggle" aria-label="Painel de blocos" title="Painel de blocos" aria-pressed={!hidden.library} onClick={() => setHidden(h => ({ ...h, library: !h.library }))}><PanelLeft size={15} /></button>
+            <button type="button" className="is-icon panel-toggle" aria-label="Painel de propriedades" title="Painel de propriedades" aria-pressed={!hidden.inspector} onClick={() => setHidden(h => ({ ...h, inspector: !h.inspector }))}><PanelRight size={15} /></button>
+            <button type="button" className="is-icon" aria-label="Ver em tela cheia" title="Ver em tela cheia" onClick={() => setPreviewMode('page')}><Maximize2 size={15} /></button>
           </div>
         </div>
         {busy && <p className="canvas-banner" role="status">{busy}</p>}
@@ -466,6 +473,7 @@ function Admin() {
             ? <BlockInspector block={selected} api={api} pageEnabled={planning.animationEnabled} onError={setError} callKey={planning.eventId || 'main'} canvas={canvasMode ? device : null} />
             : <PageInspector planning={planning} set={setPage} patch={patchPage} onError={setError} onReplay={replay} onSplash={() => setPreviewMode('splash')} canvasActions={{ arrange: arrangeAll, fitHeight, setMobileCustom, toGrid: switchToGrid }} />}
       </aside>
+      <nav className="sheet-bar" aria-label="Painéis"><button type="button" aria-expanded={!hidden.library} onClick={() => toggleSheet('library')}><Plus size={18} aria-hidden="true" />Adicionar</button><button type="button" aria-expanded={!hidden.inspector} onClick={() => toggleSheet('inspector')}><SlidersHorizontal size={17} aria-hidden="true" />{selected ? blockLabels[selected.type] || 'Ajustes' : 'Página'}</button></nav>
     </div>}
     {selected && !drag && <QuickBar key={selected.id} block={selected} api={api} onEditText={editText} canvas={canvasMode} />}
     {drag && <div className="drag-ghost" style={{ left: drag.x, top: drag.y }}>{drag.label}</div>}

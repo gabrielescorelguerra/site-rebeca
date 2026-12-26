@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Plus } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { DEFAULT_CONFIG, addVale, ensureVales, listVales, loadNatalConfig, removeVale, saveNatalConfig, updateVale } from '../../data/natal'
-import { TEMPLATES, cleanVale, paletteOf } from '../../data/voucherStyles'
+import { cleanVale, paletteOf, templateOf } from '../../data/voucherStyles'
 import { SKIES, skyAt } from '../../utils/pampaSky'
 import { cleanInitials } from '../../utils/starLetters'
 import { milonga } from '../../utils/milonga'
@@ -10,6 +10,7 @@ import VoucherArt from '../natal/VoucherArt'
 import SectionSwitch from '../SectionSwitch'
 import { Choice, Field, Switch } from './controls'
 import Status from './Status'
+import TemplatePicker from './TemplatePicker'
 import ValeEditor from './ValeEditor'
 import { useAutosave } from './useAutosave'
 
@@ -84,7 +85,7 @@ export default function NatalSettings() {
             <VoucherArt template={vale.template} palette={paletteOf(vale.tone)} aria-hidden="true" /><span>{i + 1}</span>{vale.downloadedAt && <em>baixado</em>}</button>)}
           <button type="button" className={`is-new ${choosing || !vales.length ? 'is-on' : ''}`} aria-label="Novo presente" onClick={() => setChoosing(true)}><Plus size={22} /></button>
         </div>
-        {choosing || !current ? <div className="st-gallery"><h3>Escolha um modelo</h3><div>{TEMPLATES.map(item => <button key={item.key} type="button" onClick={() => create(cleanVale({ ...item, template: item.key }))}><VoucherArt template={item.key} palette={paletteOf(item.tone)} aria-hidden="true" /><span>{item.label}</span></button>)}</div></div>
+        {choosing || !current ? <div className="st-gallery"><h3>Escolha um modelo</h3><TemplatePicker label="Modelo" onChange={key => create(cleanVale({ ...templateOf(key), template: key }))} /></div>
           : <ValeEditor key={current.id} vale={current} number={vales.indexOf(current) + 1} count={vales.length} onChange={replace} onMove={delta => move(current, delta)} onCopy={() => create(current)} onRemove={() => drop(current)} onWrap={() => wrap(current)} />}
       </>}
     </section>}

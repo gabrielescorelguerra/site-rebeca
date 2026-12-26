@@ -2,7 +2,7 @@
 import { ensureFrames } from './canvasLayout.js'
 
 export const INTERACTIVE_TYPES = ['rsvp', 'poll', 'question', 'checklist', 'reveal', 'quiz', 'surprise']
-export const BLOCK_TYPES = ['heading', 'text', 'date', 'countdown', 'activities', 'links', 'button', 'calendar', 'note', 'image', 'icon', 'divider', 'spacer', 'shape', ...INTERACTIVE_TYPES]
+export const BLOCK_TYPES = ['heading', 'text', 'date', 'countdown', 'activities', 'links', 'button', 'calendar', 'note', 'image', 'art', 'icon', 'divider', 'spacer', 'shape', ...INTERACTIVE_TYPES]
 
 const opts = (...labels) => labels.map(label => ({ id: newId(), label }))
 
@@ -31,6 +31,7 @@ const TYPE_DEFAULTS = {
   calendar: () => ({ span: 12, props: { label: 'Adicionar ao calendário', eventTitle: '' }, style: {} }),
   note: () => ({ span: 12, props: { title: 'Um lembrete para você', text: 'Tava com saudade de conversar com você.', icon: 'heart' }, style: { variant: 'tint', padding: 24 } }),
   image: () => ({ span: 6, props: { url: '', alt: '', fit: 'cover', ratio: '4/3', caption: '' }, style: { shape: 'rounded' } }),
+  art: () => ({ span: 6, props: { art: 'romance', tone: 'rosa', ratio: '1/1', width: 100 }, style: { shape: 'rounded', align: 'center' } }),
   icon: () => ({ span: 3, props: { icon: 'heart', size: 56 }, style: { align: 'center', color: undefined } }),
   divider: () => ({ span: 12, props: { look: 'line' }, style: { opacity: 0.6 } }),
   spacer: () => ({ span: 12, props: { height: 40 }, style: {} }),

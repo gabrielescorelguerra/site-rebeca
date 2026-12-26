@@ -3,7 +3,7 @@ import { BlockContent, BlockSlot } from './Blocks'
 import { EditingContext, blockVisual, boxStyle, moverStyle } from './blockStyle'
 import { DESIGN, DESKTOP_BREAKPOINT, MAX_SCALE, artboardSize, ensureFrames, getFrame, stackOrder } from '../data/canvasLayout'
 
-const FIXED_HEIGHT = new Set(['image', 'shape', 'spacer'])
+const FIXED_HEIGHT = new Set(['image', 'art', 'shape', 'spacer'])
 const HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']
 
 export function CanvasBlock({ block, index, planning, device }) {

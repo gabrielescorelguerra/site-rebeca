@@ -1,19 +1,9 @@
 import { mix } from '../../utils/pampaSky'
+import { INK, l } from './voucherInk'
+import { Candle, Cat, Heart, Star, Steam, Tulip } from './voucherBits'
+import { MORE } from './voucherArtMore'
 
 // Ilustrações dos modelos (quadro de 800 x 800; o assunto fica no miolo, porque cada formato corta as bordas).
-const INK = '#4d3640'
-const l = { stroke: INK, strokeWidth: 5, strokeLinecap: 'round', strokeLinejoin: 'round' }
-const Heart = ({ x, y, s = 1, fill, line = true, r = 0, o = 1 }) => <path transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} d="M0 22C-34 0-30-24-14-24C-6-24-2-18 0-12C2-18 6-24 14-24C30-24 34 0 0 22Z" fill={fill} opacity={o} {...(line ? { ...l, strokeWidth: 5 / s } : {})} />
-const Star = ({ x, y, s = 1, fill }) => <path transform={`translate(${x} ${y}) scale(${s})`} d="M0-20Q2-2 20 0Q2 2 0 20Q-2 2-20 0Q-2-2 0-20Z" fill={fill} />
-const Steam = ({ x, y, s = 1, color = '#fff' }) => <path transform={`translate(${x} ${y}) scale(${s})`} d="M-18 0C-34-26 0-40-16-68M16-4C0-30 34-44 18-72" fill="none" stroke={color} strokeWidth="6" strokeLinecap="round" opacity=".75" />
-const Tulip = ({ x, y, s = 1, r = 0, fill, stem = '#7fa07f' }) => <g transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`}><path d="M0 0V-150M0-40C-52-48-60-86-58-100C-20-98 0-70 0-40ZM0-20C52-26 60-60 58-76C22-74 0-46 0-20Z" fill={stem} {...l} /><path d="M0-145C-46-145-54-188-49-228C-33-224-19-211-10-197L0-240 10-197C19-211 33-224 49-228C54-188 46-145 0-145Z" fill={fill} {...l} /><path d="M0-145C-20-164-18-182-10-197M0-145C20-164 18-182 10-197" fill="none" {...l} strokeWidth="3.500" opacity=".5" /></g>
-const Candle = ({ x, y, h = 120, p }) => <g transform={`translate(${x} ${y})`}><circle cy={-h - 34} r="110" fill={p.glow} opacity=".22" /><circle cy={-h - 34} r="58" fill={p.glow} opacity=".3" /><rect x="-17" y={-h} width="34" height={h} rx="5" fill="#fffaf2" {...l} /><path d={`M0 ${-h}V${-h - 12}`} {...l} strokeWidth="4" /><path d={`M0 ${-h - 66}Q24 ${-h - 34} 0 ${-h - 12}Q-24 ${-h - 34} 0 ${-h - 66}Z`} fill="#f9b765" {...l} strokeWidth="4" /></g>
-const Cat = ({ x, y, flip, fur, dark, ear }) => <g transform={`translate(${x} ${y}) scale(${flip ? -1 : 1} 1)`}>
-  <path d="M-100 170C-124 40-70-20 0-20C70-20 96 50 90 170Z" fill={fur} {...l} /><path d="M-84-74C-92-120-88-160-78-178C-60-172-44-152-34-138C-12-146 12-146 34-138C46-154 62-172 80-178C88-158 92-118 84-74C92-20 48 10 0 10C-48 10-92-20-84-74Z" fill={fur} {...l} />
-  <path d="M-70-156L-56-134M70-156L56-134" stroke={ear} strokeWidth="13" strokeLinecap="round" /><path d="M0-142V-112M-20-138L-17-116M20-138L17-116M-92 60L-60 64M-98 96L-62 98" stroke={dark} strokeWidth="9" strokeLinecap="round" />
-  <path d="M-46-62Q-32-78-18-62M18-62Q32-78 46-62" fill="none" {...l} strokeWidth="6" /><path d="M-7-42H7L0-33ZM0-33C0-20-17-18-19-26M0-33C0-20 17-18 19-26" fill={ear} {...l} strokeWidth="4" /><ellipse cx="-52" cy="-38" rx="13" ry="8" fill="#e58f8f" opacity=".5" /><ellipse cx="52" cy="-38" rx="13" ry="8" fill="#e58f8f" opacity=".5" />
-</g>
-
 const ART = {
   cinema: p => <>
     <path d="M800 60L120 330V640L800 480Z" fill={p.glow} opacity=".16" /><path d="M800 90L250 330V560L800 430Z" fill={p.glow} opacity=".16" />
@@ -99,6 +89,6 @@ const DOTS = Array.from({ length: 40 }, (_, i) => [((i * 197) % 800), ((i * 331)
 export default function VoucherArt({ template, palette: p, ...rest }) {
   return <svg viewBox="0 0 800 800" preserveAspectRatio="xMidYMid slice" {...rest}>
     <rect width="800" height="800" fill={p.bg} /><g fill={p.light} opacity=".13">{DOTS.map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="6" />)}</g>
-    <g fill="none">{(ART[template] || ART.tulipa)(p)}</g>
+    <g fill="none">{(ART[template] || MORE[template] || ART.tulipa)(p)}</g>
   </svg>
 }

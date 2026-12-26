@@ -12,6 +12,8 @@ export const fonts = {
   condensed: '"Oswald", sans-serif',
 }
 
+// texto legível em cima da cor de destaque: branco, ou escuro quando ela é clara
+export const onColor = color => { const m = /^#([0-9a-f]{6})$/i.exec(color || ''); if (!m) return '#fff'; const [r, g, b] = [0, 2, 4].map(i => parseInt(m[1].slice(i, i + 2), 16)); return r * 0.299 + g * 0.587 + b * 0.114 > 196 ? '#4d3640' : '#fff' }
 export const fontOptions = [
   ['serif', 'Serifada'], ['sans', 'Sem serifa'], ['mono', 'Monoespaçada'], ['rounded', 'Arredondada'],
   ['display', 'Display'], ['typewriter', 'Máquina de escrever'], ['pixel', 'Pixel'], ['handwriting', 'Manuscrita'], ['condensed', 'Condensada'],

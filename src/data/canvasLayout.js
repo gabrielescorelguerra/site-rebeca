@@ -7,7 +7,7 @@ export const DESKTOP_BREAKPOINT = 720 // abaixo disso o convidado vê a versão 
 
 export const defaultSizes = {
   heading: { w: 720 }, text: { w: 440 }, date: { w: 420 }, countdown: { w: 360 }, activities: { w: 560 }, links: { w: 320 }, button: { w: 260 },
-  calendar: { w: 280 }, note: { w: 460 }, image: { w: 380, h: 285 }, icon: { w: 96 }, divider: { w: 420 }, spacer: { w: 240, h: 40 },
+  calendar: { w: 280 }, note: { w: 460 }, image: { w: 380, h: 285 }, art: { w: 340, h: 340 }, icon: { w: 96 }, divider: { w: 420 }, spacer: { w: 240, h: 40 },
   rsvp: { w: 480 }, poll: { w: 480 }, question: { w: 480 }, checklist: { w: 400 }, reveal: { w: 420 }, quiz: { w: 480 }, surprise: { w: 260 }, shape: { w: 340, h: 220 },
 }
 
@@ -25,6 +25,7 @@ export function estimateHeight(block, width = 400) {
     case 'button': case 'calendar': return 50
     case 'note': return 120 + 24 * lines(p.text)
     case 'image': return Math.round(width * 0.75)
+    case 'art': return width
     case 'icon': return (p.size || 56) + 8
     case 'divider': return 12
     case 'spacer': return p.height || 40
@@ -88,7 +89,7 @@ export function autoArrange(blocks, width = DESIGN.desktop.width, { margin = 80,
     if (used + span > 12) { y += rowHeight + gap; used = 0; rowHeight = 0 }
     const w = Math.round(col * span + gap * (span - 1))
     const x = Math.round(margin + used * (col + gap))
-    const fixedH = getFrame(block, 'desktop')?.h && ['image', 'shape'].includes(block.type) ? getFrame(block, 'desktop').h : null
+    const fixedH = getFrame(block, 'desktop')?.h && ['image', 'art', 'shape'].includes(block.type) ? getFrame(block, 'desktop').h : null
     const h = fixedH ?? measured?.[block.id] ?? estimateHeight(block, w)
     out.push(withFrame(block, 'desktop', { x, y: Math.round(y), w, ...(fixedH ? { h: fixedH } : {}) }))
     rowHeight = Math.max(rowHeight, h)

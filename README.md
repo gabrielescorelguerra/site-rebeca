@@ -20,15 +20,17 @@ Rode `supabase-schema.sql` no SQL Editor. Ele cria a tabela `planning_config` (r
 
 ## Editor de call (`/admin`)
 
-O convite é feito de **blocos** (`planning.blocks`) e tem dois modos, que se alternam no botão **Grade / Canvas livre** acima do palco:
+O convite é feito de **blocos** (`planning.blocks`) e tem dois modos, que se alternam no botão **Grade / Livre** acima do palco:
 
-- **Canvas livre** (recomendado): uma prancheta de largura fixa (1200 px no computador, 390 px no celular) onde cada bloco tem posição, tamanho e giro livres (`block.frame`). A página final amplia ou reduz a prancheta inteira para caber na tela, então o que você vê no editor é o que ela vê. Seleção múltipla (Shift ou arrastar no vazio), ímã com guias, alinhar/distribuir, camadas, zoom (Ctrl + roda) e atalhos: setas (1 px, Shift 10), Delete, Ctrl+D, Ctrl+A. Ao trocar da grade, a call é convertida medindo onde cada bloco aparece, sem mudar a aparência. No celular, os blocos vêm em coluna (ordem de cima para baixo do computador) até você ligar “Posicionar à mão no celular”.
+- **Livre** (canvas livre, recomendado): uma prancheta de largura fixa (1200 px no computador, 390 px no celular) onde cada bloco tem posição, tamanho e giro livres (`block.frame`). A página final amplia ou reduz a prancheta inteira para caber na tela, então o que você vê no editor é o que ela vê. Seleção múltipla (Shift ou arrastar no vazio), ímã com guias, alinhar/distribuir, camadas, zoom (Ctrl + roda) e atalhos: setas (1 px, Shift 10), Delete, Ctrl+D, Ctrl+A. Ao trocar da grade, a call é convertida medindo onde cada bloco aparece, sem mudar a aparência. No celular, os blocos vêm em coluna (ordem de cima para baixo do computador) até você ligar “Posicionar à mão no celular”.
 - **Grade:** 12 colunas, como antes. As posições do canvas são guardadas; voltar à grade não apaga nada.
 
 Detalhes do editor:
 
 - **Biblioteca** (esquerda): arraste um bloco para o palco ou clique para adicionar; aba *Camadas* para reordenar; aba *Modelos* com layouts prontos.
 - **Palco** (centro): clique para selecionar; clique de novo no texto para digitar ali mesmo. Arraste o bloco para posicioná-lo livremente (Alt desliga o ímã no zero), a alça superior troca a ordem, a borda direita muda a largura, a de baixo a altura e o círculo gira. Uma barra flutuante junto ao bloco traz tamanho, negrito, itálico, cor, alinhamento, moldura, formato e largura. Setas deslocam o bloco, `Alt+setas` reordenam, `Enter` edita o texto; `Ctrl+Z`/`Ctrl+Shift+Z` desfazem/refazem e `Ctrl+S` publica. O tamanho do texto vale em px exatos, igual no editor e na página final (só telas estreitas diminuem).
+- **Modelos** (esquerda): convites prontos por categoria (`src/data/readyCalls.js`), que trocam blocos, cores e nome do encontro, mas mantêm a data e o link da call. Dá para desfazer.
+- **Desenho**: bloco `art` com as mesmas ilustrações dos vales (`src/data/voucherStyles.js`), com cor, recorte e tamanho.
 - **Propriedades** (direita): conteúdo, estilo (moldura, forma, fonte, cor, posição, inclinação) e movimento de cada bloco; sem seleção, ajustes da página (encontro, tema, fundo, moldura e animações).
 
 **Elementos interativos** (grupo “Interativos” na biblioteca): confirmação de presença, votação, pergunta com texto, checklist, quiz, segredo (abre ao tocar, numa data ou com senha) e surpresa (chuva de corações). As respostas dela ficam na tabela `call_responses` (uma por bloco e por call) e aparecem no painel “Resposta dela” ao selecionar o bloco. Quando você visita `/planejamento` como admin ou no modo de teste, as respostas **não** são gravadas. A senha do bloco “Segredo” é só brincadeira: fica no código da página.
@@ -49,7 +51,7 @@ De dentro da prévia, o radinho abre `/links?cena` (cada link é uma seta de uma
 
 A página `/natal` só aparece para ela quando ligada em Configurações. A configuração fica no registro `natal` de `planning_config` e cada vale em um registro `natal-vale-…`. Cada vale é baixado uma única vez (a condição vai no próprio update). Admin e modo de teste nunca gastam os vales. Como no resto do site, esconder a página não é proteção real.
 
-Os modelos, cores, letras e formatos dos vales estão em `src/data/voucherStyles.js` e os desenhos em `src/components/natal/VoucherArt.jsx`.
+Os modelos, cores, letras e formatos dos vales estão em `src/data/voucherStyles.js` e os desenhos em `src/components/natal/VoucherArt.jsx` e `voucherArtMore.jsx` (58, em 7 categorias).
 
 A música é "Noite Feliz" (domínio público) em arranjo próprio de milonga: `public/audio/noite-feliz-milonga.mp3`, gerado por `scripts/milonga.py` com violões tocados a partir de gravações reais do FreePats (CC0, `scripts/violao.py`) e os demais instrumentos do MuseScore General SoundFont (licença MIT). Começa no toque em "Natal", na página inicial.
 

@@ -33,7 +33,9 @@ O casal é ele (admin) e ela (Rebeca): use “nós dois”, “juntos”; para e
 Use português simples e natural. Evite slogans decorativos como “feito com carinho”, “cada detalhe” e “um cantinho especial”. Remova frases que não acrescentam informação. No editor, prefira instruções diretas; nas mensagens pessoais, mantenha um tom de conversa, sem linguagem publicitária. Preserve textos personalizados salvos pelo usuário.
 
 ## Call não planejada
-Em “O encontro”, o controle “Call planejada” define se o widget exibe o encontro ou um aviso de que não há call no momento. Desativar preserva os detalhes e permite salvar sem preencher a data. A prévia e a página real devem mostrar o mesmo estado. Configurações antigas continuam ativas por padrão.
+No editor de call, a barra do palco cabe em uma linha; no celular, “Adicionar” e “Página” abrem painéis que sobem de baixo, um de cada vez. Desenhos e convites prontos são escolhidos por miniatura, separados por categoria.
+
+Em “Encontro”, o controle “Call planejada” define se o widget exibe o encontro ou um aviso de que não há call no momento. Desativar preserva os detalhes e permite salvar sem preencher a data. A prévia e a página real devem mostrar o mesmo estado. Configurações antigas continuam ativas por padrão.
 
 ## Modo de teste
 O botão “Testar como usuário comum” no editor ativa uma simulação nesta aba, mantida ao recarregar. Use o papel efetivo de src/lib/access.js em todas as telas: esconder edição de links, impedir acesso ao editor e navegar para a call como visitante autenticado. Uma barra permite encerrar o teste e voltar ao admin. O teste usa dados salvos; alterações pendentes são guardadas como rascunho antes de sair. Logout encerra a sessão e o teste. Isso é uma ferramenta de interface, não substitui autorização no servidor.
@@ -71,7 +73,7 @@ Quem está logado (fora do modo de teste) vê o cursor das outras pessoas na mes
 Uma cena única em tela cheia, com o cabeçalho das outras páginas e só o título em Georgia: sem tela de abertura, instruções ou barras. A home se dissolve e a cena surge no lugar. Desenho em SVG no traço da tulipa da home; a cena tem 900 de altura e a largura da tela (`useStage`), nada é cortado, só reposicionado (`wide` e `narrow`).
 - Céu, sol, nuvens, coxilhas e capim em canvas, quadro a quadro (`utils/pampaField.js`); cores em curva contínua (`utils/pampaSky.js`). Fogo de chão, o casal num pala só, pinheirinho, cuia com a cartinha embaixo e tulipas. Cavalos, ovelhas e gatinhos chegam andando, um por vale. As iniciais se desenham como constelação quando anoitece. Contornos sempre escuros.
 - O botão da home é uma moita de folhas com contorno de nuvem e neve em cima, em desenho simples de cor chapada e contorno, sem formato de pílula (`GarlandButton.jsx`).
-- Vales: 12 modelos ilustrados, 8 cores, 4 letras e 2 formatos. A prévia, a tela e a imagem baixada usam o mesmo cálculo (`utils/voucherLayout.js`).
+- Vales: 58 modelos ilustrados em 7 categorias (`voucherStyles.js`; desenhos em `VoucherArt.jsx` e `voucherArtMore.jsx`), 8 cores, 4 letras e 2 formatos. A prévia, a tela e a imagem baixada usam o mesmo cálculo (`utils/voucherLayout.js`).
 
 ## Cena como tela principal (prévia)
 

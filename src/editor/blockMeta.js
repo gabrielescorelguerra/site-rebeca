@@ -1,15 +1,16 @@
-import { AlignLeft, CalendarCheck, Gift, ListTodo, Lock, MessageSquareText, Trophy, Vote, CalendarDays, CalendarPlus, Heading, Hourglass, Image, Link2, ListOrdered, Minus, MousePointerClick, MoveVertical, Smile, StickyNote } from 'lucide-react'
+import { AlignLeft, Palette, CalendarCheck, Gift, ListTodo, Lock, MessageSquareText, Trophy, Vote, CalendarDays, CalendarPlus, Heading, Hourglass, Image, Link2, ListOrdered, Minus, MousePointerClick, MoveVertical, Smile, StickyNote } from 'lucide-react'
 
 export const blockLabels = {
   heading: 'Título', text: 'Texto', date: 'Data e hora', countdown: 'Contagem', activities: 'Roteiro', links: 'Links', button: 'Botão',
-  calendar: 'Agenda', note: 'Bilhete', image: 'Imagem', icon: 'Ícone', divider: 'Divisor', spacer: 'Espaço',
-  rsvp: 'Confirmação', poll: 'Votação', question: 'Pergunta', checklist: 'Checklist', reveal: 'Segredo', quiz: 'Quiz', surprise: 'Surpresa',
+  calendar: 'Agenda', note: 'Bilhete', image: 'Imagem', art: 'Desenho', icon: 'Ícone', divider: 'Divisor', spacer: 'Espaço',
+  rsvp: 'Presença', poll: 'Votação', question: 'Pergunta', checklist: 'Checklist', reveal: 'Segredo', quiz: 'Quiz', surprise: 'Surpresa',
 }
 
 export const blockMeta = [
   { type: 'heading', icon: Heading, hint: 'Título grande' },
   { type: 'text', icon: AlignLeft, hint: 'Parágrafo ou frase' },
   { type: 'image', icon: Image, hint: 'Foto ou figura' },
+  { type: 'art', icon: Palette, hint: 'Ilustrações prontas' },
   { type: 'date', icon: CalendarDays, hint: 'Dia e horário' },
   { type: 'countdown', icon: Hourglass, hint: 'Quanto falta' },
   { type: 'activities', icon: ListOrdered, hint: 'Lista do que vão fazer' },

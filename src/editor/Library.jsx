@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { ArrowDown, ArrowUp, LayoutTemplate } from 'lucide-react'
 import { blockLabels, blockMeta } from './blockMeta'
 import { templateOptions } from '../data/templates'
+import { CALL_GROUPS, READY_CALLS } from '../data/readyCalls'
+import ArtGrid from './ArtGrid'
 import CardsPanel from './CardsPanel'
 
 function preview(block) {
@@ -13,18 +15,17 @@ export default function Library({ blocks, selectedId, onSelect, onPaletteDown, o
   const [tab, setTab] = useState('add')
   return <div className="library">
     <div className="inspector-tabs" role="tablist" aria-label="Biblioteca">
-      {[['add', 'Blocos'], ['layers', `Camadas (${blocks.length})`], ['templates', 'Modelos'], ['cards', 'Salvos']].map(([key, label]) => <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? 'active' : ''} type="button" onClick={() => setTab(key)}>{label}</button>)}
+      {[['add', 'Blocos'], ['templates', 'Modelos'], ['layers', 'Camadas'], ['cards', 'Salvos']].map(([key, label]) => <button key={key} role="tab" aria-selected={tab === key} className={tab === key ? 'active' : ''} type="button" onClick={() => setTab(key)}>{label}</button>)}
     </div>
     {tab === 'add' && <>
-      <p className="section-help">Arraste um bloco para o palco ou clique para adicionar.</p>
-      {[['Conteúdo', false], ['Interativos — ela responde ou descobre', true]].map(([title, interactive]) => <div key={title}>
+      {[['Conteúdo', false], ['Ela participa', true]].map(([title, interactive]) => <div key={title}>
         <h3 className="palette-group">{title}</h3>
         <div className="palette">
           {blockMeta.filter(item => Boolean(item.interactive) === interactive).map(({ type, icon: Icon, hint }) => <button
-            key={type} type="button" className="palette-item"
+            key={type} type="button" className="palette-item" title={hint}
             onPointerDown={event => onPaletteDown(event, type)}
             onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onInsert(type, null) } }}
-          ><Icon size={18} aria-hidden="true" /><strong>{blockLabels[type]}</strong><small>{hint}</small></button>)}
+          ><Icon size={18} aria-hidden="true" /><strong>{blockLabels[type]}</strong></button>)}
         </div>
       </div>)}
     </>}
@@ -37,9 +38,8 @@ export default function Library({ blocks, selectedId, onSelect, onPaletteDown, o
       {!blocks.length && <li className="section-help">Nenhum bloco ainda.</li>}
     </ol>}
     {tab === 'cards' && <CardsPanel {...cards} />}
-    {tab === 'templates' && <div className="templates">
-      <p className="section-help">Um ponto de partida de layout. Substitui os blocos atuais — dá para desfazer com Ctrl+Z.</p>
-      {templateOptions.map(([key, label, note]) => <button key={key} type="button" className="template-card" onClick={() => onTemplate(key)}><LayoutTemplate size={18} aria-hidden="true" /><strong>{label}</strong><small>{note}</small></button>)}
-    </div>}
+    {tab === 'templates' && <ArtGrid label="Convites prontos" groups={[...CALL_GROUPS, { key: 'layout', label: 'Só o layout' }]} items={READY_CALLS} onPick={onTemplate}>
+      <div className="templates">{templateOptions.map(([key, label, note]) => <button key={key} type="button" className="template-card" onClick={() => onTemplate(key)}><LayoutTemplate size={18} aria-hidden="true" /><strong>{label}</strong><small>{note}</small></button>)}</div>
+    </ArtGrid>}
   </div>
 }

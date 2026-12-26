@@ -5,6 +5,7 @@ import { callHasEnded } from '../src/utils/callTime.js'
 import { validLink } from '../src/utils/url.js'
 import { buildDefaultPlanning, cloneBlock, createBlock, defaultDate, normalizePlanning, BLOCK_TYPES, INTERACTIVE_TYPES } from '../src/data/blocks.js'
 import { templates } from '../src/data/templates.js'
+import { CALL_GROUPS, READY_CALLS, keepLink } from '../src/data/readyCalls.js'
 import { DESIGN, alignRects, artboardSize, autoArrange, boundsOf, distributeRects, ensureFrames, resizeRect, snapMove, stackOrder } from '../src/data/canvasLayout.js'
 import { patternOptions, patternStyle, shapeDefs, shapeStyle, variants, withAlpha } from '../src/data/visuals.js'
 
@@ -107,6 +108,16 @@ test('modelos de layout só usam tipos e colunas válidos', () => {
       assert.ok(BLOCK_TYPES.includes(block.type))
       assert.ok(block.span >= 1 && block.span <= 12)
     }
+  }
+})
+
+test('convites prontos: chaves únicas, desenhos que existem e link da call mantido', () => {
+  assert.ok(READY_CALLS.length >= 30); assert.equal(new Set(READY_CALLS.map(item => item.key)).size, READY_CALLS.length)
+  for (const call of READY_CALLS) {
+    assert.ok(!templates[call.key], call.key); assert.ok(CALL_GROUPS.some(group => group.key === call.group)); assert.ok(TEMPLATES.some(item => item.key === call.art), call.art)
+    const blocks = call.build(); for (const block of blocks) assert.ok(BLOCK_TYPES.includes(block.type) && block.span >= 1 && block.span <= 12)
+    const quiz = blocks.find(block => block.type === 'quiz'); if (quiz) assert.ok(quiz.props.options.some(option => option.id === quiz.props.correctId))
+    assert.equal(keepLink([{ type: 'button', props: { url: 'https://meet.example/a' } }], blocks).find(block => block.type === 'button').props.url, 'https://meet.example/a')
   }
 })
 
@@ -291,7 +302,7 @@ test('iniciais viram constelação', () => {
   for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') assert.ok(constellation(letter).stars.length >= 2)
 })
 
-import { TEMPLATES, cleanVale, guessTemplate } from '../src/data/voucherStyles.js'
+import { FONTS, GROUPS, PALETTES, TEMPLATES, cleanVale, guessTemplate } from '../src/data/voucherStyles.js'
 import { COSTUMES, cleanMessenger, costumeOf } from '../src/data/messenger.js'
 import { ITEMS, OCCASIONS, cleanScene, itemOf, occasionOf, setOccasion, toggleItem } from '../src/data/sceneItems.js'
 test('vales antigos ganham modelo pelo nome e valores inválidos viram o padrão', () => {
@@ -300,7 +311,13 @@ test('vales antigos ganham modelo pelo nome e valores inválidos viram o padrão
   assert.equal(guessTemplate('Vale café na cama'), 'cafe')
   const vale = cleanVale({ title: 'Vale massagem', tone: 'rosa', format: 'xx', font: null })
   assert.deepEqual([vale.template, vale.tone, vale.format, vale.to], ['carinho', 'lavanda', 'ingresso', 'Rebeca'])
-  assert.equal(new Set(TEMPLATES.map(item => item.key)).size, 12)
+  assert.equal(cleanVale({ title: 'Oi', template: 'nada' }).template, 'tulipa')
+})
+
+test('vales: pelo menos 50 modelos únicos, com cor, letra e categoria que existem', () => {
+  assert.ok(TEMPLATES.length >= 50); assert.equal(new Set(TEMPLATES.map(item => item.key)).size, TEMPLATES.length)
+  for (const item of TEMPLATES) { assert.ok(GROUPS.some(group => group.key === item.group), item.key); assert.ok(PALETTES.some(tone => tone.key === item.tone), item.key); assert.ok(FONTS.some(font => font.key === item.font), item.key); assert.equal(cleanVale({ ...item, template: item.key }).title, item.title) }
+  for (const group of GROUPS) assert.ok(TEMPLATES.filter(item => item.group === group.key).length >= 6, group.key)
 })
 
 test('mensageiro: valores desconhecidos voltam ao padrão e textos são limitados', () => {

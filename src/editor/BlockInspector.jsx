@@ -6,6 +6,8 @@ import { uploadImage } from '../data/media'
 import { ColorField, Field, IconPicker, NumberField, Range, SelectField, Section, Segmented, ShapePicker, TextArea, TextField, Toggle } from './fields'
 import { blockLabels } from './blockMeta'
 import ResponsesPanel from './ResponsesPanel'
+import ArtGrid, { ToneField } from './ArtGrid'
+import { GROUPS, TEMPLATES, templateOf } from '../data/voucherStyles'
 
 function ItemsEditor({ items = [], onChange, fields, makeItem, noun }) {
   const edit = (id, key, value) => onChange(items.map(item => item.id === id ? { ...item, [key]: value } : item))
@@ -44,7 +46,7 @@ function ImageFields({ props, set, onError }) {
     <TextField label="Descrição (para leitores de tela)" maxLength={160} value={props.alt} onChange={alt => set({ alt })} />
     <div className="field-grid">
       <SelectField label="Enquadramento" value={props.fit || 'cover'} onChange={fit => set({ fit })} options={[['cover', 'Preencher'], ['contain', 'Mostrar inteira']]} />
-      <SelectField label="Proporção" value={props.ratio || '4/3'} onChange={ratio => set({ ratio })} options={[['auto', 'Original'], ['1/1', 'Quadrada'], ['4/3', '4:3'], ['3/4', 'Retrato 3:4'], ['16/9', 'Panorâmica 16:9']]} />
+      <SelectField label="Recorte" value={props.ratio || '4/3'} onChange={ratio => set({ ratio })} options={[['auto', 'Original'], ['1/1', 'Quadrada'], ['4/3', '4:3'], ['3/4', 'Retrato 3:4'], ['16/9', 'Panorâmica 16:9']]} />
     </div>
     <TextField label="Legenda (opcional)" maxLength={160} value={props.caption} onChange={caption => set({ caption })} />
   </>
@@ -64,7 +66,7 @@ function ContentTab({ block, set, onError }) {
     case 'date': return <>
       <SelectField label="Formato" value={p.format || 'full'} onChange={format => set({ format })} options={[['full', 'Completo (sábado, 3 de outubro às 20:00)'], ['short', 'Curto (03/10/2026 20:00)'], ['day', 'Só o dia'], ['time', 'Só o horário']]} />
       <TextField label="Texto antes (opcional)" maxLength={60} placeholder="ex.: Nos vemos" value={p.prefix} onChange={prefix => set({ prefix })} />
-      <p className="section-help">A data é a mesma para todos os blocos. Altere em “Página → O encontro”.</p>
+      <p className="section-help">A data é a mesma para todos os blocos. Altere em “Página → Encontro”.</p>
     </>
     case 'countdown': return <>
       <SelectField label="Estilo" value={p.variant || 'text'} onChange={variant => set({ variant })} options={[['text', 'Frase'], ['blocks', 'Caixinhas']]} />
@@ -98,6 +100,12 @@ function ContentTab({ block, set, onError }) {
       <IconPicker label="Ícone" value={p.icon} onChange={icon => set({ icon })} />
     </>
     case 'image': return <ImageFields props={p} set={set} onError={onError} />
+    case 'art': return <>
+      <ArtGrid label="Desenho" groups={GROUPS} items={TEMPLATES} value={p.art} onPick={art => set({ art, tone: templateOf(art).tone })} />
+      <Field label="Cor"><ToneField value={p.tone} onChange={tone => set({ tone })} /></Field>
+      <SelectField label="Proporção" value={p.ratio || '1/1'} onChange={ratio => set({ ratio })} options={[['1/1', 'Quadrado'], ['4/3', 'Deitado'], ['3/2', 'Mais largo'], ['3/4', 'Em pé'], ['circle', 'Círculo']]} />
+      <Range label="Tamanho" value={p.width ?? 100} min={20} max={100} step={2} unit="%" onChange={width => set({ width })} />
+    </>
     case 'icon': return <>
       <IconPicker value={p.icon} onChange={icon => set({ icon })} />
       <Range label="Tamanho" value={p.size ?? 56} min={16} max={220} step={4} unit=" px" onChange={size => set({ size })} />

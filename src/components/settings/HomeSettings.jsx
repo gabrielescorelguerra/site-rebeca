@@ -4,13 +4,13 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { loadCallList } from '../../data/callList'
 import { COSTUMES, HATS, ITEMS, OUTFITS, PEOPLE, TRAVELS, cleanMessenger, costumeOf } from '../../data/messenger'
 import { loadMessengers, saveMessengers } from '../../data/messengerStore'
-import { PALETTES, TEMPLATES, paletteOf } from '../../data/voucherStyles'
+import { PALETTES } from '../../data/voucherStyles'
+import TemplatePicker from './TemplatePicker'
 import { GROUPS, ITEMS as THINGS, OCCASIONS, occasionOf, setOccasion, toggleItem } from '../../data/sceneItems'
 import { loadScene, saveScene } from '../../data/sceneStore'
 import { InviteCard } from '../home/Invite'
 import { ItemIcon } from '../home/SceneArt'
 import Messenger, { Doll } from '../home/Messenger'
-import VoucherArt from '../natal/VoucherArt'
 import { Choice, Field, Toggles } from './controls'
 import Status from './Status'
 import { useAutosave } from './useAutosave'
@@ -62,7 +62,7 @@ export default function HomeSettings() {
     {(part === 'outfit' || part === 'travel') && <Choice label="Cor da roupa" look="swatch" options={colors} value={look.tone} onChange={tone => set({ tone })} />}
     {part === 'hat' && <Choice label="Cor do chapéu" look="swatch" options={colors} value={look.hatTone} onChange={hatTone => set({ hatTone })} />}
     {part === 'convite' && <>
-      <Choice label="Desenho do convite" look="tile" options={TEMPLATES} value={look.art} onChange={art => set({ art })} render={item => <VoucherArt template={item.key} palette={paletteOf(item.tone)} aria-hidden="true" />} />
+      <TemplatePicker label="Desenho do convite" value={look.art} onChange={art => set({ art })} />
       <Choice label="Cor do convite" look="swatch" options={colors} value={look.inviteTone} onChange={inviteTone => set({ inviteTone })} />
       <Field label="Título" max={60} value={look.title} placeholder={call.title || 'Nossa próxima call'} onChange={title => set({ title }, false)} />
       <Field label="Recado" max={240} rows={2} value={look.text} onChange={text => set({ text }, false)} />

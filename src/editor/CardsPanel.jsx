@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CalendarClock, Download, Pencil, Play, Save, Trash2 } from 'lucide-react'
+import VoucherArt from '../components/natal/VoucherArt'
+import { paletteOf } from '../data/voucherStyles'
 import { fromCard, loadLibrary, toCard, updateLibrary } from '../data/callLibrary'
 
 const dateLabel = value => { const d = new Date(value); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) }
+
+const artOf = card => card.planning.blocks?.find(block => block.type === 'art')?.props
 
 // Cards de ligação guardados: salve a call atual, deixe pronta e ative quando quiser.
 export default function CardsPanel({ current, onOpen, onActivate }) {
@@ -40,11 +44,12 @@ export default function CardsPanel({ current, onOpen, onActivate }) {
     {cards?.length === 0 && !error && <p className="section-help">Nenhum card guardado ainda.</p>}
     <ul className="cards-list">
       {cards?.map(card => <li key={card.id} className="saved-card">
+        {artOf(card) && <VoucherArt className="saved-card-art" template={artOf(card).art} palette={paletteOf(artOf(card).tone)} aria-hidden="true" />}
         <strong>{card.name}</strong>
         <small><CalendarClock size={11} aria-hidden="true" /> {card.planning.hasPlannedCall === false ? 'sem call marcada' : card.planning.date ? dateLabel(card.planning.date) : 'sem data'} · guardado {dateLabel(card.savedAt)}</small>
         <div className="saved-card-actions">
           <button type="button" className="secondary-button" disabled={busy} onClick={() => onActivate(fromCard(card), card)}><Play size={13} />Ativar</button>
-          <button type="button" className="secondary-button" disabled={busy} onClick={() => onOpen(fromCard(card), card)}><Download size={13} />Abrir no editor</button>
+          <button type="button" className="secondary-button" disabled={busy} onClick={() => onOpen(fromCard(card), card)}><Download size={13} />Abrir</button>
           <button type="button" aria-label={`Atualizar ${card.name} com o editor`} title="Atualizar com o que está no editor" disabled={busy} onClick={() => overwrite(card)}><Save size={13} /></button>
           <button type="button" aria-label={`Renomear ${card.name}`} title="Renomear" disabled={busy} onClick={() => rename(card)}><Pencil size={13} /></button>
           <button type="button" aria-label={`Excluir ${card.name}`} title="Excluir" disabled={busy} onClick={() => remove(card)}><Trash2 size={13} /></button>

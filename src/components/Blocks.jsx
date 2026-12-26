@@ -3,6 +3,8 @@ import { CalendarDays, Clock3, ExternalLink, GripVertical, Heart, ImageIcon, Rot
 import IconByKey from './IconByKey'
 import InteractiveContent from './Interactive'
 import Inline from './Inline'
+import VoucherArt from './natal/VoucherArt'
+import { paletteOf, templateOf } from '../data/voucherStyles'
 import { INTERACTIVE_TYPES } from '../data/blocks'
 import { EditingContext, blockVisual, moverStyle } from './blockStyle'
 import { validLink } from '../utils/url'
@@ -102,6 +104,10 @@ export function BlockContent({ block, planning, editing }) {
         <img src={p.url} alt={p.alt || ''} loading="lazy" style={{ objectFit: p.fit || 'cover', aspectRatio: p.ratio && p.ratio !== 'auto' ? p.ratio : undefined, borderRadius: 'inherit' }} />
         {p.caption && <figcaption>{p.caption}</figcaption>}
       </figure>
+    }
+    case 'art': {
+      const side = { left: 'flex-start', right: 'flex-end' }[block.style?.align] || 'center'
+      return <div className="b-art" style={{ justifyContent: side }}><VoucherArt template={p.art} palette={paletteOf(p.tone)} role="img" aria-label={templateOf(p.art).label} style={{ width: `${p.width || 100}%`, ...(p.ratio === 'circle' ? { aspectRatio: '1/1', borderRadius: '50%' } : { aspectRatio: p.ratio || '1/1' }) }} /></div>
     }
     case 'icon': {
       return <div className="b-icon"><IconByKey name={p.icon} size={p.size || 56} strokeWidth={1.4} aria-hidden="true" /></div>

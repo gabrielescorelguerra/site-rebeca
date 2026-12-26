@@ -19,17 +19,19 @@ const motionPresets = {
 }
 const presetOptions = [['soft', 'Suave'], ['playful', 'Divertida'], ['dramatic', 'Dramática'], ['neon', 'Neon pulsante'], ['game', 'Jogo'], ['cinema', 'Cinema'], ['chaos', 'Caos controlado'], ['none', 'Sem animação']]
 
-const tabs = [['meeting', 'O encontro'], ['look', 'Aparência'], ['background', 'Fundo'], ['frame', 'Moldura'], ['motion', 'Movimento']]
-const canvasTabs = [['meeting', 'O encontro'], ['screen', 'Tela'], ['look', 'Aparência'], ['background', 'Fundo'], ['motion', 'Movimento']]
+const tabs = [['meeting', 'Encontro'], ['look', 'Visual'], ['background', 'Fundo'], ['frame', 'Moldura'], ['motion', 'Animação']]
+const canvasTabs = [['meeting', 'Encontro'], ['screen', 'Tela'], ['look', 'Visual'], ['background', 'Fundo'], ['motion', 'Animação']]
 
 function Meeting({ planning, set, patch }) {
+  const link = planning.blocks.find(block => block.type === 'button')
   return <>
     <Toggle label="Call planejada" hint="Desligue para mostrar “Sem call planejada”. Seus blocos continuam salvos." checked={planning.hasPlannedCall !== false} onChange={value => set('hasPlannedCall', value)} />
-    <Toggle label="Esconder depois que a call passar" hint="Duas horas após o fim, ela vê “nossa última call já aconteceu”." checked={planning.hidePast !== false} onChange={value => set('hidePast', value)} />
-    <TextField label="Nome do encontro" hint="Usado no calendário e como título padrão." maxLength={120} value={planning.title} onChange={value => set('title', value)} />
+    <TextField label="Nome do encontro" maxLength={120} value={planning.title} onChange={value => set('title', value)} />
     <Field label="Data e hora"><input className="admin-input" type="datetime-local" value={planning.date || ''} onChange={event => set('date', event.target.value)} /></Field>
+    {link && <TextField label="Link da call" type="url" placeholder="https://" value={link.props.url} onChange={url => set('blocks', planning.blocks.map(block => (block.id === link.id ? { ...block, props: { ...block.props, url } } : block)))} />}
     <Range label="Duração na agenda" value={planning.eventDuration ?? 60} min={15} max={240} step={15} unit=" min" onChange={value => set('eventDuration', value)} />
     <TextField label="Descrição na agenda" maxLength={200} value={planning.subtitle} onChange={value => set('subtitle', value)} />
+    <Toggle label="Esconder depois que a call passar" hint="Duas horas após o fim, ela vê “nossa última call já aconteceu”." checked={planning.hidePast !== false} onChange={value => set('hidePast', value)} />
     <button type="button" className="secondary-button" onClick={() => patch({ eventId: newId() })}>Tratar como nova call na agenda</button>
     <p className="section-help">Enquanto o encontro for o mesmo, mudar o horário atualiza o evento já adicionado à agenda dela. Use o botão acima ao marcar outra call de verdade.</p>
   </>

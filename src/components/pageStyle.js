@@ -1,4 +1,4 @@
-import { fonts, motionVars } from '../data/visuals'
+import { fonts, motionVars, onColor } from '../data/visuals'
 
 // Variáveis e cores da página (usadas pela página final e pela prancheta do editor).
 export function pageStyle(planning) {
@@ -7,6 +7,7 @@ export function pageStyle(planning) {
     ...(planning.backgroundGradient ? { backgroundImage: `linear-gradient(${planning.backgroundGradientAngle}deg, ${planning.backgroundColor}, ${planning.backgroundGradientColor})` } : {}),
     color: planning.textColor,
     '--accent-color': planning.accentColor,
+    '--on-accent': onColor(planning.accentColor),
     '--content-offset': `${planning.contentOffset}px`,
     fontFamily: fonts[planning.fontFamily] || fonts.sans,
     fontSize: `${planning.baseFontSize || 18}px`,
