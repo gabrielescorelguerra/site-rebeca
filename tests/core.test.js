@@ -10,6 +10,37 @@ import { DESIGN, alignRects, artboardSize, autoArrange, boundsOf, distributeRect
 import { patternOptions, patternStyle, shapeDefs, shapeStyle, variants, withAlpha } from '../src/data/visuals.js'
 import { backMatrix, foldAt } from '../src/utils/pageFold.js'
 import { bookmarkFor, bookmarkIndex, buildPages, packPages, resolvePage } from '../src/data/notebookPages.js'
+import { cleanCard, cleanGame, closedLine, missing, phaseOf, repeated, score, shuffle } from '../src/data/bingo.js'
+
+test('bingo: fecha linha, coluna, diagonal ou cartela cheia', () => {
+  assert.deepEqual(closedLine([3, 5, 4], 3, 'linha'), [3, 4, 5])
+  assert.deepEqual(closedLine([1, 4, 7], 3, 'linha'), [1, 4, 7])
+  assert.deepEqual(closedLine([0, 4, 8], 3, 'linha'), [0, 4, 8])
+  assert.deepEqual(closedLine([2, 4, 6], 3, 'linha'), [2, 4, 6])
+  assert.equal(closedLine([0, 1, 3], 3, 'linha'), null)
+  assert.equal(closedLine([2, 3, 4], 4, 'linha'), null)
+  assert.equal(closedLine([0, 1, 2, 3, 4, 5, 6, 7], 3, 'cheia'), null)
+  assert.ok(closedLine([0, 1, 2, 3, 4, 5, 6, 7, 8], 3, 'cheia'))
+  assert.equal(missing([0, 1], 3, 'linha'), 1)
+  assert.equal(missing([0, 1], 3, 'cheia'), 7)
+})
+
+test('bingo: cartela de outra partida não vale, fases e placar', () => {
+  const { match, history } = cleanGame({ match: { id: 'p2', size: 3, rule: 'linha', players: {} }, history: [{ id: 'p1', winner: 'user' }, { id: 'x', winner: 'outro' }] })
+  const words = 'abcdefghi'.split('')
+  const old = cleanCard({ match: 'p1', words, ready: true, marks: [0] }, match)
+  assert.deepEqual([old.ready, old.marks.length, old.words.join('')], [false, 0, ''])
+  const full = cleanCard({ match: 'p2', words, ready: true, marks: [0, 0, 99, -1, 'x'] }, match)
+  assert.deepEqual(full.marks, [0])
+  assert.equal(cleanCard({ match: 'p2', words: words.slice(1), ready: true }, match).ready, false)
+  assert.equal(phaseOf(match, { admin: full, user: old }), 'palavras')
+  assert.equal(phaseOf(match, { admin: full, user: full }), 'jogo')
+  assert.equal(phaseOf({ ...match, winner: 'admin' }, { admin: full, user: full }), 'fim')
+  assert.deepEqual(score({ match: { ...match, winner: 'admin' }, history }), { admin: 1, user: 1 })
+  assert.equal(repeated(['Você', '', ' voce ', '']), 2)
+  assert.equal(repeated(words), -1)
+  assert.deepEqual(shuffle(words).sort(), words)
+})
 
 test('caderno: cada página enche até o rodapé e nada se perde', () => {
   const list = Array.from({ length: 23 }, (_, i) => ({ id: `i${i}`, h: i % 3 ? 60 : 90 }))

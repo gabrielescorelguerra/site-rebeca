@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowUpRight, Heart, LogOut, Pencil, Plus, Save, Trash2 } from 'lucide-react'
 import { logout, useAccess } from './lib/access'
+import Bingo from './components/bingo/Bingo'
 import BucketList from './components/BucketList'
 import Picnic from './components/home/Picnic'
 import SignPost, { SignScene } from './components/home/SignPost'
@@ -91,27 +92,28 @@ function LinksPanel({ admin, authenticated, onDirty, scene = false, night = 0 })
   </section>
 }
 
-const OPTIONS = [{ key: 'links', label: 'Links' }, { key: 'lista', label: 'Caderno de sonhos' }]
+const OPTIONS = [{ key: 'links', label: 'Links' }, { key: 'lista', label: 'Caderno' }, { key: 'bingo', label: 'Bingo' }]
 
 export default function Links() {
   const { admin, authenticated, testing } = useAccess()
   const [params, setParams] = useSearchParams()
   const site = useSite()
   const caderno = admin || Boolean(site?.caderno) // escolhido em Configurações
-  const wanted = caderno && params.get('aba') === 'lista' ? 'lista' : 'links'
-  const [shown, setShown] = useState(wanted)
-  const [listaVisited, setListaVisited] = useState(wanted === 'lista')
-  const [linksDirty, setLinksDirty] = useState(false)
   const scene = admin && params.has('cena') // só a prévia da tela principal usa, por enquanto
+  const options = OPTIONS.filter(option => option.key !== 'lista' || caderno)
+  const wanted = options.find(option => option.key === params.get('aba') && !(scene && option.key === 'bingo'))?.key || 'links'
+  const [shown, setShown] = useState(wanted)
+  const [visited, setVisited] = useState([wanted])
+  const [dir, setDir] = useState(1)
+  const [linksDirty, setLinksDirty] = useState(false)
   const asked = Number(params.get('hora')), hour = params.has('hora') && Number.isFinite(asked) ? asked : 'real'
   const { night, text } = useSky(hour)
   const role = admin ? 'admin' : testing ? 'test' : 'user'
   const leaving = shown !== wanted
-  const dir = wanted === 'lista' ? 1 : -1
 
   useEffect(() => {
     if (shown === wanted) return undefined
-    const timer = window.setTimeout(() => { setShown(wanted); if (wanted === 'lista') setListaVisited(true) }, 240)
+    const timer = window.setTimeout(() => { setShown(wanted); setVisited(list => (list.includes(wanted) ? list : [...list, wanted])) }, 240)
     return () => window.clearTimeout(timer)
   }, [wanted, shown])
 
@@ -126,18 +128,20 @@ export default function Links() {
     </header>
     {wanted === 'links' ? <LinksPanel admin={admin} authenticated={authenticated} onDirty={setLinksDirty} scene night={night} /> : <Picnic night={night}><BucketList role={role} /></Picnic>}
   </main>
-  const choose = key => setParams(key === 'lista' ? { aba: 'lista' } : {}, { replace: true })
+  const place = key => options.findIndex(option => option.key === key)
+  const choose = key => { setDir(place(key) >= place(wanted) ? 1 : -1); setParams(key === 'links' ? {} : { aba: key }, { replace: true }) }
   const panel = key => `section-panel ${shown === key ? (leaving ? 'is-leaving' : 'is-entering') : ''}`
 
   return <main className="site-shell links-shell">
-    <header className={`links-header ${caderno ? 'has-switch' : ''}`}>
+    <header className="links-header has-switch">
       <Link className="text-button" to="/" viewTransition onClick={guard}><ArrowLeft size={16} />Voltar</Link>
-      {caderno && <SectionSwitch options={OPTIONS} value={wanted} onChange={choose} label="Seções" />}
+      <SectionSwitch options={options} value={wanted} onChange={choose} label="Seções" />
       <span>rebeca <Heart size={16} fill="currentColor" aria-hidden="true" /><button type="button" className="text-button" onClick={logout}><LogOut size={14} aria-hidden="true" />sair</button></span>
     </header>
     <div className="section-stage" style={{ '--dir': dir }}>
       <div id="panel-links" role="tabpanel" aria-labelledby="tab-links" className={panel('links')} hidden={shown !== 'links'}><LinksPanel admin={admin} authenticated={authenticated} onDirty={setLinksDirty} /></div>
-      {(listaVisited || wanted === 'lista') && <div id="panel-lista" role="tabpanel" aria-labelledby="tab-lista" className={panel('lista')} hidden={shown !== 'lista'}><BucketList role={role} /></div>}
+      {(visited.includes('lista') || wanted === 'lista') && <div id="panel-lista" role="tabpanel" aria-labelledby="tab-lista" className={panel('lista')} hidden={shown !== 'lista'}><BucketList role={role} /></div>}
+      {(visited.includes('bingo') || wanted === 'bingo') && <div id="panel-bingo" role="tabpanel" aria-labelledby="tab-bingo" className={panel('bingo')} hidden={shown !== 'bingo'}><Bingo role={role} /></div>}
     </div>
   </main>
 }

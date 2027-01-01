@@ -86,3 +86,11 @@ Os botões são objetos da cena: brilham e se mexem de leve, sem rótulos fixos;
 
 ## Configurações
 Mesmo cabeçalho com pílula das outras páginas. Controles próprios em `components/settings/controls.jsx` (interruptor, escolha em pílula, cartão, cor ou modelo, botão que confirma no segundo toque); nada de seletor nativo. Tudo se salva sozinho, com o estado escrito ao lado. A cartinha é escrita direto no papel.
+
+## Bingo
+Terceira escolha de “Nós dois” (`/links?aba=bingo`). Quem começa a partida escolhe nomes, cores, tamanho (3, 4 ou 5) e se ganha com linha/coluna/diagonal ou cartela cheia. Cada um escreve o que acha que o outro vai falar; quando os dois estão prontos, começa. Cada um carimba a própria cartela com um coração na sua cor, e do outro só vê a barra de progresso; as duas cartelas aparecem no fim.
+- Visual: cartela de papel creme, letra à mão (Caveat) que encolhe para caber na casa, risco à caneta sobre a linha vencedora.
+- Dados em `planning_config`: `bingo` (partida e histórico do placar), `bingo-admin` e `bingo-user` (uma cartela por pessoa, para ninguém gravar sobre a do outro). O vencedor é gravado só se ainda não houver um. O canal `bingo-do-casal` apenas avisa o outro aparelho para buscar de novo. Esconder as palavras é só visual: não é segredo técnico.
+
+## 1 ano de namoro
+Botão desenhado no início (`components/namoro`), no lugar do de Natal enquanto “1 ano de namoro” estiver ligado em Configurações (registro `site`). Abre um cartão com a mensagem e a call planejada. Ela: morena, cabelo preto comprido; ele: branco, cabelo castanho curto, óculos.

@@ -5,6 +5,8 @@ import { greeting, randomAffectionateName, randomAffectionatePhrase } from './ut
 import { useAccess, logout } from './lib/access'
 import { loadNatalConfig } from './data/natal'
 import GarlandButton from './components/natal/GarlandButton'
+import { AnniversaryButton, AnniversaryCard } from './components/namoro/Anniversary'
+import { useSite } from './data/siteConfig'
 import { milonga } from './utils/milonga'
 
 function App() {
@@ -12,7 +14,9 @@ function App() {
   const { admin, authenticated: isAuthenticated } = useAccess()
   const navigate = useNavigate()
   const [natalOn, setNatalOn] = useState(false)
-  // O botão de Natal só aparece para quem está logado e depois de ativado em Configurações.
+  const site = useSite()
+  const [celebrating, setCelebrating] = useState(false)
+  // O botão de Natal só aparece para quem está logado, depois de ativado em Configurações e com o de namoro desligado.
   useEffect(() => {
     if (!isAuthenticated) return undefined
     let alive = true
@@ -100,11 +104,13 @@ function App() {
         </button>
 
         <button type="button" className="welcome-links-button" onClick={() => navigate('/links', { viewTransition: true })}>Nós dois <span aria-hidden="true">↗</span></button>
-        {isAuthenticated && natalOn && <GarlandButton onClick={openNatal}>Natal</GarlandButton>}
+        {isAuthenticated && site?.namoro && <AnniversaryButton onClick={() => setCelebrating(true)} />}
+        {isAuthenticated && site && !site.namoro && natalOn && <GarlandButton onClick={openNatal}>Natal</GarlandButton>}
         </div>
 
       </section>
 
+      {celebrating && <AnniversaryCard onClose={() => setCelebrating(false)} onCall={() => navigate('/planejamento', { viewTransition: true })} />}
     </main>
   )
 }

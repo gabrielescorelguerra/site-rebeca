@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 
 // O que aparece para ela, escolhido em Configurações (registro "site" de planning_config).
 const ROW_ID = 'site'
-export const cleanSite = config => ({ caderno: config?.caderno !== false, cursores: config?.cursores !== false })
+export const cleanSite = config => ({ caderno: config?.caderno !== false, cursores: config?.cursores !== false, namoro: config?.namoro !== false })
 let pending = null
 
 export function loadSite() {

@@ -25,6 +25,7 @@ function General() {
   return <section className="st-panel" role="tabpanel" aria-labelledby="tab-geral">
     <div className="st-heading"><h2>O que ela vê</h2><Status status={status} onRetry={retry} /></div>
     <div className="st-list">
+      <Switch label="1 ano de namoro" hint="Botão no início, no lugar do Natal" checked={site.namoro} onChange={namoro => set({ namoro })} />
       <Switch label="Caderno de sonhos" hint="Aba em Nós dois" checked={site.caderno} onChange={caderno => set({ caderno })} />
       <Switch label="Cursores" hint="Um vê o cursor do outro na mesma página" checked={site.cursores} onChange={cursores => set({ cursores })} />
     </div>

@@ -47,7 +47,7 @@ function Chip({ profile, onChange, others }) {
 
 function PresenceLive({ role }) {
   const location = useLocation()
-  const path = location.pathname + (location.search.includes('aba=lista') ? '?aba=lista' : '')
+  const path = location.pathname + (['lista', 'bingo'].includes(new URLSearchParams(location.search).get('aba')) ? `?aba=${new URLSearchParams(location.search).get('aba')}` : '')
   const [id] = useState(() => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random())))
   const [profile, setProfile] = useState(() => readProfile(role, window.localStorage))
   const [peers, setPeers] = useState({})
