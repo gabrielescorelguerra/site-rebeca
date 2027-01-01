@@ -11,7 +11,7 @@
 .nm-card { width: min(430px, calc(100vw - 36px)); overflow: hidden; border-radius: 14px; background: #fffdfb; text-align: center; color: #31292d; }
 .nm-card > svg { padding: 26px 34px 0; background: linear-gradient(#fbe9e6, #f8dfe2); box-sizing: border-box; } .nm-card > div { padding: 26px 30px 30px; border-top: 2.2px solid #4d3640; }
 .nm-card h2 { font: normal clamp(29px, 8vw, 36px)/1.08 Georgia, serif; letter-spacing: -.045em; color: #965365; text-wrap: balance; }
-.nm-call { margin-top: 18px; font-size: 14px; line-height: 1.6; color: #75696f; } .nm-call strong { display: block; font-weight: 600; color: #31292d; }
-.nm-call button { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; margin-top: 16px; padding: 0 24px; border-radius: 999px; background: #bd7184; color: #fffaf9; font-size: 14px; cursor: pointer; transition: background .25s; } .nm-call button:hover { background: #965365; } .nm-card :focus-visible { outline: 2px solid #965365; outline-offset: 3px; }
+.nm-card p { margin-top: 16px; font-size: 14.5px; color: #75696f; }
+.nm-card button { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; margin-top: 12px; padding: 0 26px; border-radius: 999px; background: #bd7184; color: #fffaf9; font-size: 14px; cursor: pointer; transition: background .25s; } .nm-card button:hover { background: #965365; } .nm-card :focus-visible { outline: 2px solid #965365; outline-offset: 3px; }
 @media (max-width: 600px) { .welcome-actions > button.nm-button { width: 236px; } }
 @media (prefers-reduced-motion: reduce) { .nm-button { transition: none; } .nm-tulip, .nm-heart { animation: none; } }

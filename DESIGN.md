@@ -88,9 +88,10 @@ Os botões são objetos da cena: brilham e se mexem de leve, sem rótulos fixos;
 Mesmo cabeçalho com pílula das outras páginas. Controles próprios em `components/settings/controls.jsx` (interruptor, escolha em pílula, cartão, cor ou modelo, botão que confirma no segundo toque); nada de seletor nativo. Tudo se salva sozinho, com o estado escrito ao lado. A cartinha é escrita direto no papel.
 
 ## Bingo
-Terceira escolha de “Nós dois” (`/links?aba=bingo`). Quem começa a partida escolhe nomes, cores, tamanho (3, 4 ou 5) e se ganha com linha/coluna/diagonal ou cartela cheia. Cada um escreve o que acha que o outro vai falar; quando os dois estão prontos, começa. Cada um carimba a própria cartela com um coração na sua cor, e do outro só vê a barra de progresso; as duas cartelas aparecem no fim.
+Terceira escolha de “Nós dois” (`/links?aba=bingo`). Quem começa a partida escolhe nomes, cores, tamanho (3, 4 ou 5) e se ganha com linha, coluna, 5 quaisquer, 7 quaisquer ou tudo. Cada um escreve o que acha que o outro vai falar; quando os dois estão prontos, começa. Cada um marca a própria cartela na sua cor, com o estilo de coração que escolheu (`components/bingo/Mark.jsx`: à caneta, cheio, adesivo ou vários pequenos; nunca transparente atrás do texto), e do outro só vê a barra de progresso; as duas cartelas aparecem no fim.
 - Visual: cartela de papel creme, letra à mão (Caveat) que encolhe para caber na casa, risco à caneta sobre a linha vencedora.
+- Em tela larga, a cartela fica à direita e nomes, palavra e ações à esquerda, sem rolar; no celular, tudo numa coluna.
 - Dados em `planning_config`: `bingo` (partida e histórico do placar), `bingo-admin` e `bingo-user` (uma cartela por pessoa, para ninguém gravar sobre a do outro). O vencedor é gravado só se ainda não houver um. O canal `bingo-do-casal` apenas avisa o outro aparelho para buscar de novo. Esconder as palavras é só visual: não é segredo técnico.
 
 ## 1 ano de namoro
-Botão desenhado no início (`components/namoro`), no lugar do de Natal enquanto “1 ano de namoro” estiver ligado em Configurações (registro `site`). Abre um cartão com a mensagem e a call planejada. Ela: morena, cabelo preto comprido; ele: branco, cabelo castanho curto, óculos.
+Botão desenhado no início (`components/namoro`), no lugar do de Natal enquanto “1 ano de namoro” estiver ligado em Configurações (registro `site`). Abre um cartão com a mensagem e, para a call do dia, o atalho para o bingo. Ela: morena, cabelo preto comprido; ele: branco, cabelo castanho curto, óculos.

@@ -12,17 +12,22 @@ import { backMatrix, foldAt } from '../src/utils/pageFold.js'
 import { bookmarkFor, bookmarkIndex, buildPages, packPages, resolvePage } from '../src/data/notebookPages.js'
 import { cleanCard, cleanGame, closedLine, missing, phaseOf, repeated, score, shuffle } from '../src/data/bingo.js'
 
-test('bingo: fecha linha, coluna, diagonal ou cartela cheia', () => {
+test('bingo: fecha linha, coluna, 5 ou 7 quaisquer, ou tudo', () => {
   assert.deepEqual(closedLine([3, 5, 4], 3, 'linha'), [3, 4, 5])
-  assert.deepEqual(closedLine([1, 4, 7], 3, 'linha'), [1, 4, 7])
-  assert.deepEqual(closedLine([0, 4, 8], 3, 'linha'), [0, 4, 8])
-  assert.deepEqual(closedLine([2, 4, 6], 3, 'linha'), [2, 4, 6])
-  assert.equal(closedLine([0, 1, 3], 3, 'linha'), null)
+  assert.equal(closedLine([1, 4, 7], 3, 'linha'), null)
+  assert.deepEqual(closedLine([1, 4, 7], 3, 'coluna'), [1, 4, 7])
+  assert.equal(closedLine([3, 4, 5], 3, 'coluna'), null)
+  assert.equal(closedLine([0, 4, 8], 3, 'linha'), null)
   assert.equal(closedLine([2, 3, 4], 4, 'linha'), null)
+  assert.equal(closedLine([0, 2, 4, 6], 3, 'cinco'), null)
+  assert.ok(closedLine([0, 2, 4, 6, 8], 3, 'cinco'))
+  assert.equal(closedLine([0, 1, 2, 3, 4, 9], 4, 'sete'), null)
+  assert.ok(closedLine([0, 1, 2, 3, 4, 9, 15], 4, 'sete'))
   assert.equal(closedLine([0, 1, 2, 3, 4, 5, 6, 7], 3, 'cheia'), null)
   assert.ok(closedLine([0, 1, 2, 3, 4, 5, 6, 7, 8], 3, 'cheia'))
   assert.equal(missing([0, 1], 3, 'linha'), 1)
-  assert.equal(missing([0, 1], 3, 'cheia'), 7)
+  assert.equal(missing([0, 1], 3, 'coluna'), 2)
+  assert.equal(missing([0, 1], 3, 'sete'), 5)
 })
 
 test('bingo: cartela de outra partida não vale, fases e placar', () => {

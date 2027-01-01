@@ -110,7 +110,7 @@ function App() {
 
       </section>
 
-      {celebrating && <AnniversaryCard onClose={() => setCelebrating(false)} onCall={() => navigate('/planejamento', { viewTransition: true })} />}
+      {celebrating && <AnniversaryCard onClose={() => setCelebrating(false)} onBingo={() => navigate('/links?aba=bingo', { viewTransition: true })} />}
     </main>
   )
 }
