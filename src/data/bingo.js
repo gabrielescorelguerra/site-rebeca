@@ -2,16 +2,15 @@
 export const SIZES = [3, 4, 5]
 export const RULES = [['linha', 'Linha'], ['coluna', 'Coluna'], ['cinco', '5 quaisquer'], ['sete', '7 quaisquer'], ['cheia', 'Tudo']]
 export const COLORS = [['#bd7184', 'Rosa'], ['#7d3f52', 'Vinho'], ['#c26f52', 'Terracota'], ['#b88a35', 'Mostarda'], ['#5f8a72', 'Verde'], ['#5b7f9c', 'Azul'], ['#8b74a8', 'Lilás']]
-export const MARKS = [['caneta', 'Coração à caneta'], ['cheio', 'Coração cheio'], ['adesivo', 'Coração adesivo'], ['varios', 'Coraçõezinhos']]
 export const WORD_MAX = 28
 export const NAME_MAX = 14
 export const SIDES = ['admin', 'user']
 export const other = side => (side === 'admin' ? 'user' : 'admin')
-export const DEFAULT_PLAYERS = { admin: { name: 'Bibs', color: '#5f8a72', mark: 'caneta' }, user: { name: 'Rebeca', color: '#bd7184', mark: 'caneta' } }
+export const DEFAULT_PLAYERS = { admin: { name: 'Bibs', color: '#5f8a72' }, user: { name: 'Rebeca', color: '#bd7184' } }
 
 const text = (value, max) => (typeof value === 'string' ? value.slice(0, max) : '')
 const side = value => (SIDES.includes(value) ? value : null)
-const player = (value, fallback) => ({ name: text(value?.name, NAME_MAX).trim() || fallback.name, color: /^#[0-9a-f]{6}$/i.test(value?.color) ? value.color : fallback.color, mark: MARKS.some(([key]) => key === value?.mark) ? value.mark : 'caneta' })
+const player = (value, fallback) => ({ name: text(value?.name, NAME_MAX).trim() || fallback.name, color: /^#[0-9a-f]{6}$/i.test(value?.color) ? value.color : fallback.color })
 export const cleanPlayers = value => ({ admin: player(value?.admin, DEFAULT_PLAYERS.admin), user: player(value?.user, DEFAULT_PLAYERS.user) })
 
 export function cleanGame(config) {
@@ -62,7 +61,7 @@ export const phaseOf = (match, cards) => (!match ? 'nenhuma' : match.winner ? 'f
 // Tamanho da letra em relação à casa, para a palavra caber inteira.
 export function inkScale(word) {
   const longest = Math.max(1, ...word.trim().split(/\s+/).map(part => part.length)), all = Math.max(1, word.trim().length)
-  return Math.max(0.15, Math.min(0.3, 0.79 / (longest * 0.43), Math.sqrt(0.5 / (all * 0.43))))
+  return Math.max(0.155, Math.min(0.2, 0.76 / (longest * 0.57), Math.sqrt(0.5 / (all * 0.57))))
 }
 
 export function shuffle(list, random = Math.random) {

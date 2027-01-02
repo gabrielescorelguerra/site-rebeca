@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Shuffle } from 'lucide-react'
-import { COLORS, MARKS, NAME_MAX, RULES, SIDES, SIZES, WORD_MAX, closedLine, missing, needed, other, repeated, score, shuffle } from '../../data/bingo'
+import { COLORS, NAME_MAX, RULES, SIDES, SIZES, WORD_MAX, closedLine, missing, needed, other, repeated, score, shuffle } from '../../data/bingo'
 import { confetti } from '../../utils/confetti'
 import Board from './Board'
 import Mark from './Mark'
@@ -23,7 +23,6 @@ function Setup({ players, me, onStart, onCancel }) {
       <legend className="sr-only">{side === me ? 'Você' : 'Seu par'}</legend>
       <label><span>{side === me ? 'Seu nome' : side === 'user' ? 'Nome dela' : 'Nome dele'}</span><input required maxLength={NAME_MAX} value={draft.players[side].name} onChange={event => edit(side, { name: event.target.value })} /></label>
       <div className="bg-colors" role="radiogroup" aria-label={`Cor de ${draft.players[side].name || 'quem joga'}`}>{COLORS.map(([color, name]) => <button key={color} type="button" role="radio" aria-label={name} aria-checked={draft.players[side].color === color} disabled={draft.players[other(side)].color === color} style={{ '--c': color }} onClick={() => edit(side, { color })} />)}</div>
-      <div className="bg-marks" role="radiogroup" aria-label={`Marca de ${draft.players[side].name || 'quem joga'}`}>{MARKS.map(([mark, name]) => <button key={mark} type="button" role="radio" aria-label={name} title={name} aria-checked={draft.players[side].mark === mark} onClick={() => edit(side, { mark })}><Mark kind={mark} small /></button>)}</div>
     </fieldset>)}</div>
     <div className="bg-options"><div className="bg-choice" role="group" aria-label="Tamanho da cartela"><span>Cartela</span>{SIZES.map(size => <button key={size} type="button" aria-pressed={draft.size === size} onClick={() => setDraft({ ...draft, size })}>{size} × {size}<small>{size * size} palavras</small></button>)}</div>
     <div className="bg-choice" role="group" aria-label="Como ganha"><span>Ganha com</span>{RULES.map(([key, name]) => <button key={key} type="button" aria-pressed={draft.rule === key} onClick={() => setDraft({ ...draft, rule: key })}>{name}</button>)}</div></div>
@@ -38,7 +37,7 @@ function Progress({ player, card, match, phase, you }) {
   const left = missing(card.marks, match.size, match.rule)
   const note = phase === 'palavras' ? (card.ready ? 'cartela pronta' : `${written} de ${total} escritas`) : phase === 'fim' ? `${count} de ${total}` : `${count} de ${total} · ${left === 1 ? 'falta 1' : `faltam ${left}`}`
   return <div className={`bg-player ${phase === 'jogo' && left === 1 ? 'is-close' : ''}`} style={{ '--c': player.color }}>
-    <p><Mark kind={player.mark} small /><strong>{player.name}</strong>{you && <em>você</em>}<span>{note}</span></p>
+    <p><Mark small /><strong>{player.name}</strong>{you && <em>você</em>}<span>{note}</span></p>
     <div className="bg-bar" role="progressbar" aria-label={player.name} aria-valuemin={0} aria-valuemax={total} aria-valuenow={count} aria-valuetext={note}>{Array.from({ length: total }, (_, i) => <i key={i} className={i < count ? 'is-on' : ''} />)}</div>
   </div>
 }

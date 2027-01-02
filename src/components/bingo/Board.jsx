@@ -14,8 +14,8 @@ export default function Board({ card, match, player, selected = -1, onPick, mark
     <div className="bg-grid">
       {card.words.map((word, i) => {
         const marked = card.marks.includes(i)
-        const inside = <><span className="bg-word" style={{ '--s': inkScale(word) }}>{word}</span>{marked && <Mark kind={player.mark} tilt={tilt(i)} />}</>
-        const name = `bg-cell ${marked ? `is-marked has-${player.mark}` : ''} ${selected === i ? 'is-selected' : ''} ${line?.includes(i) ? 'is-line' : ''}`
+        const inside = <><span className="bg-word" style={{ '--s': inkScale(word) }}>{word}</span>{marked && <Mark tilt={tilt(i)} />}</>
+        const name = `bg-cell ${marked ? 'is-marked' : ''} ${selected === i ? 'is-selected' : ''} ${line?.includes(i) ? 'is-line' : ''}`
         return onPick
           ? <button key={i} type="button" className={name} aria-pressed={marking ? marked : selected === i} aria-label={label?.(word, i)} onClick={() => onPick(i)}>{inside}</button>
           : <div key={i} className={name}>{inside}{marked && <span className="sr-only"> (marcada)</span>}</div>

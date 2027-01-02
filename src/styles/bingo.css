@@ -1,5 +1,5 @@
-/* Bingo: cartela de papel, escrita à mão e carimbada com a cor de cada um. A fonte vem de bucket.css. */
-.bg { --hand: 'Caveat Caderno', 'Caveat', 'Segoe Print', 'Bradley Hand', cursive; --ink: #3b3346; --deep: #965365; --mute: #88777c; --line: #e8dfe0; --ease: cubic-bezier(.22, 1, .36, 1); max-width: 980px; margin: 0 auto; padding: 44px 0 72px; color: #31292d; }
+/* Bingo: cartela de papel com letra limpa, marcada com corações sólidos na cor de cada um. */
+.bg { --sans: Inter, system-ui, sans-serif; --ink: #3b3346; --deep: #965365; --mute: #88777c; --line: #e8dfe0; --ease: cubic-bezier(.22, 1, .36, 1); max-width: 980px; margin: 0 auto; padding: 44px 0 72px; color: #31292d; }
 .bg button { cursor: pointer; } .bg button:disabled { cursor: default; opacity: .45; } .bg :focus-visible { outline: 2px solid var(--deep); outline-offset: 3px; }
 .bg-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .bg-head h1 { font: normal clamp(40px, 6vw, 62px)/1.05 Georgia, serif; letter-spacing: -.055em; color: var(--deep); } .bg-head h1 span { color: #d98ea0; }
@@ -16,7 +16,7 @@
 /* criar a partida */
 .bg-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 44px; margin-top: 22px; } .bg-duo fieldset { min-width: 0; }
 .bg-duo label span, .bg-choice > span { display: block; font-size: 12.5px; color: var(--mute); }
-.bg-duo input { width: 100%; padding: 2px 0 4px; border: 0; border-bottom: 2px solid var(--c); background: none; font: 600 32px/1.2 var(--hand); color: var(--c); outline: none; transition: color .3s, border-color .3s; }
+.bg-duo input { width: 100%; padding: 2px 0 4px; border: 0; border-bottom: 2px solid var(--c); background: none; font: 600 23px/1.5 var(--sans); color: var(--c); outline: none; transition: color .3s, border-color .3s; }
 .bg-duo input:focus-visible { outline: none; box-shadow: 0 2px 0 var(--c); }
 .bg-colors { display: flex; flex-wrap: wrap; gap: 4px; margin: 12px 0 0 -5px; }
 .bg-colors button { position: relative; width: 36px; height: 36px; border-radius: 50%; } .bg-colors button::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: var(--c); transition: inset .3s var(--ease); }
@@ -29,7 +29,7 @@
 
 /* como cada um está */
 .bg-players { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 44px; }
-.bg-player .bg-mark { align-self: center; width: 20px; height: 20px; } .bg-player p { display: flex; align-items: baseline; gap: 8px; font-size: 13px; color: var(--mute); } .bg-player strong { overflow: hidden; text-overflow: ellipsis; font: 700 27px/1.1 var(--hand); color: var(--c); } .bg-player em { font-style: normal; font-size: 12px; } .bg-player p > span { margin-left: auto; white-space: nowrap; }
+.bg-player .bg-mark { align-self: center; width: 20px; height: 20px; } .bg-player p { display: flex; align-items: baseline; gap: 8px; font-size: 13px; color: var(--mute); } .bg-player strong { overflow: hidden; text-overflow: ellipsis; font: 600 18px/1.3 var(--sans); color: var(--c); } .bg-player em { font-style: normal; font-size: 12px; } .bg-player p > span { margin-left: auto; white-space: nowrap; }
 .bg-bar { display: flex; gap: 3px; height: 9px; margin-top: 7px; } .bg-bar i { flex: 1; border-radius: 3px; background: color-mix(in srgb, var(--c) 17%, #fbf6f4); transition: background .4s; } .bg-bar i:first-child { border-radius: 9px 3px 3px 9px; } .bg-bar i:last-child { border-radius: 3px 9px 9px 3px; }
 .bg-bar .is-on { background: var(--c); animation: bg-fill .5s var(--ease); } @keyframes bg-fill { from { transform: scaleY(2.1); } }
 .bg-player.is-close p > span { color: var(--c); font-weight: 600; }
@@ -38,33 +38,25 @@
 .bg-card { width: 100%; animation: bg-in .7s var(--ease) both; position: relative; container-type: inline-size; padding: 14px; border-radius: 8px; }
 .bg-grid { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); border: 1.5px solid var(--c); border-radius: 5px; overflow: hidden; }
 .bg-cell { --cell: calc(100cqi / var(--n)); position: relative; display: grid; place-items: center; min-width: 0; aspect-ratio: 1; padding: 3%; overflow: hidden; box-shadow: .75px .75px 0 color-mix(in srgb, var(--c) 42%, transparent), inset .75px .75px 0 color-mix(in srgb, var(--c) 42%, transparent); text-align: center; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: background .25s; }
-.bg-word { position: relative; z-index: 1; max-width: 100%; font: 600 calc(var(--cell) * var(--s, .2))/1 var(--hand); color: var(--ink); overflow-wrap: anywhere; }
+.bg-word { position: relative; z-index: 1; max-width: 100%; font: 600 calc(var(--cell) * var(--s, .2))/1.12 var(--sans); letter-spacing: -.02em; color: var(--ink); overflow-wrap: anywhere; hyphens: auto; }
 button.bg-cell:hover { background: color-mix(in srgb, var(--c) 7%, transparent); } .bg .bg-cell:focus-visible { outline-offset: -4px; outline-color: var(--c); }
 .bg-cell.is-selected { background: color-mix(in srgb, var(--c) 14%, transparent); box-shadow: inset 0 0 0 2px var(--c); }
-.bg-mark { position: absolute; rotate: calc(var(--r) * .5); overflow: visible; pointer-events: none; } .bg-mark path { fill: var(--c); stroke-linecap: round; stroke-linejoin: round; }
-.bg-word { transition: scale .3s var(--ease), translate .3s var(--ease), color .2s; }
-.bg-mark.is-caneta { inset: 5%; width: 90%; height: 90%; } .is-caneta path { fill: none; stroke: var(--c); stroke-width: 2; stroke-dasharray: 1; animation: bg-draw .6s var(--ease) both; } .is-caneta .bg-again { stroke-width: 1.1; opacity: .65; animation-delay: .3s; } .has-caneta .bg-word { scale: .72; translate: 0 -5%; }
-.bg-mark.is-cheio { inset: 4%; width: 92%; height: 92%; animation: bg-stamp .38s cubic-bezier(.3, 1.5, .5, 1) both; } .has-cheio .bg-word { scale: .74; translate: 0 -10%; color: #fffdfb; }
-.bg-mark.is-adesivo { z-index: 2; right: 3%; bottom: 3%; width: 34%; height: 34%; filter: drop-shadow(0 1.5px 1.5px #4d364045); animation: bg-drop .42s cubic-bezier(.3, 1.4, .5, 1) both; } .is-adesivo .bg-edge { stroke: #fff; stroke-width: 9; } .is-adesivo .bg-shine { fill: none; stroke: #fff; stroke-width: 3; opacity: .7; } .has-adesivo { background: color-mix(in srgb, var(--c) 11%, transparent); } .has-adesivo .bg-word { scale: .9; translate: 0 -12%; }
-.bg-mark.is-varios { inset: 4%; width: 92%; height: 92%; rotate: 0deg; } .is-varios path { transform-box: fill-box; transform-origin: center; animation: bg-pop .4s var(--d) cubic-bezier(.3, 1.6, .5, 1) both; } .has-varios .bg-word { scale: .86; } @keyframes bg-pop { from { transform: scale(0); } }
-.bg-mark.is-small { position: static; flex: none; width: 24px; height: 24px; rotate: 0deg; filter: none; animation: none; } .is-small path { animation: none !important; } .is-small.is-caneta path { stroke-width: 3.4; } .is-small .bg-again { display: none; } .is-small.is-adesivo { background: none; width: 20px; height: 20px; } .is-small.is-adesivo .bg-edge { stroke: color-mix(in srgb, var(--c) 30%, #fff); }
-@keyframes bg-drop { from { transform: translateY(-60%); opacity: 0; } }
+.bg-mark { position: absolute; inset: 2%; width: 96%; height: 96%; rotate: calc(var(--r) * .4); pointer-events: none; animation: bg-stamp .38s cubic-bezier(.3, 1.5, .5, 1) both; } .bg-mark path { fill: var(--c); }
+.bg-word { transition: scale .3s var(--ease), translate .3s var(--ease), color .2s; } .is-marked .bg-word { scale: .82; translate: 0 -3%; color: #fff; }
+.bg-mark.is-small { position: static; flex: none; rotate: 0deg; animation: none; }
 @keyframes bg-stamp { from { transform: scale(1.6); opacity: 0; } 55% { transform: scale(.94); opacity: 1; } }
 .bg-strike { position: absolute; inset: 14px; width: calc(100% - 28px); height: calc(100% - 28px); pointer-events: none; } .bg-strike path { fill: none; stroke: var(--c); stroke-width: .07; opacity: .6; stroke-linecap: round; stroke-dasharray: 1; animation: bg-draw .9s .35s var(--ease) both; } @keyframes bg-draw { from { stroke-dashoffset: 1; } }
 
 /* escrever */
 .bg-write label { font-size: 14px; color: var(--mute); } .bg-write > div { display: flex; align-items: flex-end; gap: 14px; }
-.bg-write input { flex: 1; min-width: 0; padding: 0 0 3px; border: 0; border-bottom: 2px solid var(--c); background: none; font: 600 30px/1.3 var(--hand); color: var(--ink); } .bg .bg-write input:focus-visible { outline: none; box-shadow: 0 2px 0 var(--c); }
+.bg-write input { flex: 1; min-width: 0; padding: 0 0 3px; border: 0; border-bottom: 2px solid var(--c); background: none; font: 500 21px/1.6 var(--sans); color: var(--ink); } .bg .bg-write input:focus-visible { outline: none; box-shadow: 0 2px 0 var(--c); }
 .bg-next { min-height: 42px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px; background: #fffdfb; font-size: 13px; color: var(--deep); }
-.bg-wait { font: 24px var(--hand); color: var(--mute); }
+.bg-wait { font: 15px var(--sans); color: var(--mute); }
 
 /* fim */
 .bg-winner { margin-top: 10px; text-align: center; font: normal clamp(34px, 6vw, 50px)/1.1 Georgia, serif; letter-spacing: -.05em; color: var(--c); animation: bg-in .7s var(--ease) both; }
 .bg-result { display: grid; grid-template-columns: repeat(2, minmax(0, min(420px, calc(100svh - 400px)))); justify-content: center; gap: 28px 48px; margin-top: 26px; } .bg-result .bg-card { margin-top: 16px; }
 
-/* marcas para escolher */
-.bg-marks { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 0 -6px; } .bg-marks button { display: grid; place-items: center; width: 42px; height: 42px; border: 1.5px solid transparent; border-radius: 10px; transition: background .25s, border-color .25s; }
-.bg-marks button:hover { background: color-mix(in srgb, var(--c) 8%, transparent); } .bg-marks button[aria-checked="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 10%, transparent); }
 .bg-options { display: grid; grid-template-columns: 1fr 1fr; gap: 0 44px; } .bg-setup .bg-choice button { padding: 8px 15px; } .bg-choice small { white-space: nowrap; }
 
 /* durante a partida: numa tela larga, a cartela de um lado e o resto do outro, sem rolar */
